@@ -16,9 +16,10 @@ type Service struct {
 	userRepository *user_repository.Repository
 }
 
-func NewService(roleRepo *role_repository.Repository) *Service {
+func NewService(roleRepo *role_repository.Repository, userRepo *user_repository.Repository) *Service {
 	return &Service{
 		roleRepository: roleRepo,
+		userRepository: userRepo,
 	}
 }
 
