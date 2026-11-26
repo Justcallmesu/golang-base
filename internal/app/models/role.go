@@ -11,9 +11,9 @@ type Role struct {
 	Permissions []Permission `json:"permissions,omitempty" gorm:"many2many:role_permissions;constraint:OnDelete:CASCADE"`
 }
 
-func (role *Role) HasPermission(permissionCode PermissionCodeEnum) bool {
+func (role *Role) HasPermission(code PermissionCodeEnum) bool {
 	for _, permission := range role.Permissions {
-		if permission.PermissionCode == permissionCode {
+		if permission.Code == code {
 			return true
 		}
 	}

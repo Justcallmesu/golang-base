@@ -26,6 +26,7 @@ func SetupRoutes(ginEngine *gin.Engine,
 	v1Routes.Use(middlewares.AuthMiddleware.EnsureSessionIsValid())
 	UserRoutes(v1Routes, services, middlewares)
 	RoleRoutes(v1Routes, services, middlewares)
+	PermissionRoutes(v1Routes, services, middlewares)
 
 	ginEngine.NoRoute(func(context *gin.Context) {
 		context.Error(apperror.NotFound("Route not found"))

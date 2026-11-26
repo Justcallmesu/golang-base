@@ -55,14 +55,14 @@ func RolePermissionSeeder(database *gorm.DB, logger *log.Logger) {
 			for _, permission := range role.Permissions {
 				var dbPermission models.Permission
 
-				if err := tx.Where("permission_code = ?", permission.PermissionCode).First(&dbPermission).Error; err != nil {
-					logger.Errorf("Error Finding Permission %s for Role %s: %v", permission.PermissionCode, role.Name, err)
+				if err := tx.Where("code = ?", permission.Code).First(&dbPermission).Error; err != nil {
+					logger.Errorf("Error Finding Permission %s for Role %s: %v", permission.Code, role.Name, err)
 					continue
 				}
 
 				err := tx.Model(&dbRole).Association("Permissions").Append(&dbPermission)
 				if err != nil {
-					logger.Errorf("Error Associating Permission %s to Role %s: %v", permission.PermissionCode, role.Name, err)
+					logger.Errorf("Error Associating Permission %s to Role %s: %v", permission.Code, role.Name, err)
 				}
 			}
 

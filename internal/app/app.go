@@ -6,10 +6,12 @@ import (
 	"gorm.io/gorm"
 	cookies_service "justcallmesu.com/golang-base/internal/api/cookies"
 	"justcallmesu.com/golang-base/internal/api/middleware"
+	permission_repository "justcallmesu.com/golang-base/internal/app/repositories/permission"
 	role_repository "justcallmesu.com/golang-base/internal/app/repositories/role"
 	user_repository "justcallmesu.com/golang-base/internal/app/repositories/user"
 	auth_service "justcallmesu.com/golang-base/internal/app/services/auth"
 	navigation_menu_service "justcallmesu.com/golang-base/internal/app/services/navigation-menu"
+	permission_service "justcallmesu.com/golang-base/internal/app/services/permission"
 	role_service "justcallmesu.com/golang-base/internal/app/services/role"
 	tokens "justcallmesu.com/golang-base/internal/app/services/token"
 	user_service "justcallmesu.com/golang-base/internal/app/services/user"
@@ -20,6 +22,7 @@ type Services struct {
 	AuthService           *auth_service.Service
 	JWTService            *tokens.Service
 	NavigationMenuService *navigation_menu_service.Service
+	PermissionService     *permission_service.Service
 
 	UserService *user_service.Service
 
@@ -27,8 +30,9 @@ type Services struct {
 }
 
 type Repositories struct {
-	UserRepository *user_repository.Repository
-	RoleRepository *role_repository.Repository
+	UserRepository       *user_repository.Repository
+	RoleRepository       *role_repository.Repository
+	PermissionRepository *permission_repository.Repository
 }
 
 type Middlewares struct {
@@ -38,10 +42,12 @@ type Middlewares struct {
 func NewRepositories(database *gorm.DB) *Repositories {
 	userRepository := user_repository.NewRepository(database)
 	roleRepository := role_repository.NewRepository(database)
+	permissionRepository := permission_repository.NewRepository(database)
 
 	return &Repositories{
-		UserRepository: userRepository,
-		RoleRepository: roleRepository,
+		UserRepository:       userRepository,
+		RoleRepository:       roleRepository,
+		PermissionRepository: permissionRepository,
 	}
 }
 
@@ -65,6 +71,10 @@ func NewServices(Repositories *Repositories) (*Services, error) {
 	// Role Service
 	roleService := role_service.NewService(Repositories.RoleRepository, Repositories.UserRepository)
 
+	// Permission Service
+
+	permissionService := permission_service.NewService(Repositories.PermissionRepository)
+
 	return &Services{
 		CookieService:         cookieService,
 		AuthService:           authService,
@@ -72,6 +82,7 @@ func NewServices(Repositories *Repositories) (*Services, error) {
 		NavigationMenuService: navigationMenuService,
 		UserService:           userService,
 		RoleService:           roleService,
+		PermissionService:     permissionService,
 	}, nil
 }
 

@@ -4,9 +4,9 @@ import "justcallmesu.com/golang-base/internal/common/types"
 
 type Permission struct {
 	types.BaseModel
-	PermissionCode PermissionCodeEnum `gorm:"unique;not null;index" json:"permission_code"`
-	Group          string             `json:"group,omitempty"`
-	Description    string             `json:"description,omitempty"`
+	Code        PermissionCodeEnum `gorm:"unique;not null;index" json:"code"`
+	Group       string             `json:"group,omitempty"`
+	Description string             `json:"description,omitempty"`
 }
 
 type PermissionCodeEnum string
