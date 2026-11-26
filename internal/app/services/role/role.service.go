@@ -30,7 +30,12 @@ func (service *Service) GetRoleByID(context context.Context, roleID types.UUID) 
 func (service *Service) CreateRole(context context.Context, roleDto *role_dto.CreateRoleDto) (*models.Role, error) {
 	role := roleDto.ToModel()
 
-	return role, service.roleRepository.Create(role, context)
+	err := service.roleRepository.Create(role, context)
+	if err == nil {
+		return nil, err
+	}
+
+	return role, nil
 }
 
 func (service *Service) UpdateRole(context context.Context, roleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
@@ -41,7 +46,14 @@ func (service *Service) UpdateRole(context context.Context, roleDto *role_dto.Up
 	}
 
 	roleDto.ApplyTo(role)
-	return role, service.roleRepository.Update(role, context)
+
+	err = service.roleRepository.Update(role, context)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return role, nil
 }
 
 func (service *Service) DeleteRole(context context.Context, roleID types.UUID) error {
