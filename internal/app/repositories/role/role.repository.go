@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/apperror"
@@ -63,7 +64,7 @@ func (repository *Repository) FindByID(roleID types.UUID, context context.Contex
 
 func (repository *Repository) Create(role *models.Role, context context.Context) error {
 	err := repository.database.WithContext(context).Transaction(func(transaction *gorm.DB) error {
-		return transaction.Save(&role).Error
+		return transaction.Omit(clause.Associations).Create(&role).Error
 	})
 
 	return repository.handleDatabaseError(err)
@@ -71,7 +72,7 @@ func (repository *Repository) Create(role *models.Role, context context.Context)
 
 func (repository *Repository) Update(role *models.Role, context context.Context) error {
 	err := repository.database.WithContext(context).Transaction(func(transaction *gorm.DB) error {
-		return transaction.Save(&role).Error
+		return transaction.Omit(clause.Associations).Save(&role).Error
 	})
 
 	return repository.handleDatabaseError(err)
