@@ -6,7 +6,8 @@ import (
 )
 
 type UpdateRoleDto struct {
-	CreateRoleDto
+	Name        string `json:"name" binding:"required,min=2,max=50"`
+	Description string `json:"description" binding:"omitempty,max=255"`
 }
 
 func (dto *UpdateRoleDto) ApplyTo(roleData *models.Role) {
