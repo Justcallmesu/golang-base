@@ -6,11 +6,14 @@ import (
 	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
 	"justcallmesu.com/golang-base/internal/app/models"
 	role_repository "justcallmesu.com/golang-base/internal/app/repositories/role"
+	user_repository "justcallmesu.com/golang-base/internal/app/repositories/user"
+	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 )
 
 type Service struct {
 	roleRepository *role_repository.Repository
+	userRepository *user_repository.Repository
 }
 
 func NewService(roleRepo *role_repository.Repository) *Service {
@@ -56,6 +59,16 @@ func (service *Service) UpdateRole(context context.Context, roleDto *role_dto.Up
 	return role, nil
 }
 
-func (service *Service) DeleteRole(context context.Context, roleID types.UUID) error {
+func (service *Service) DeleteRole(context context.Context, roleID, userID types.UUID) error {
+	currentUser, err := service.userRepository.FindUserByID(userID, context)
+
+	if err != nil {
+		return err
+	}
+
+	if currentUser.RoleId != nil && *currentUser.RoleId == roleID {
+		return apperror.BadRequest("you cannot delete your own role")
+	}
+
 	return service.roleRepository.Delete(roleID, context)
 }
