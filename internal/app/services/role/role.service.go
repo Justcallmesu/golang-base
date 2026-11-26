@@ -31,7 +31,7 @@ func (service *Service) CreateRole(context context.Context, roleDto *role_dto.Cr
 	role := roleDto.ToModel()
 
 	err := service.roleRepository.Create(role, context)
-	if err == nil {
+	if err != nil {
 		return nil, err
 	}
 
