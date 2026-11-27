@@ -19,13 +19,25 @@ func NewRepository(db *gorm.DB) *Repository {
 	}
 }
 
-func (repository *Repository) GetPermissions(ctx context.Context) ([]models.Permission, error) {
+func (repository *Repository) FindAll(ctx context.Context) ([]models.Permission, error) {
 	var permissions []models.Permission
 	err := repository.database.WithContext(ctx).Order(`"group", code`).Find(&permissions).Error
 
 	if err != nil {
 		return nil, err
 	}
+	return permissions, nil
+}
+
+func (repository *Repository) FindByIDs(ctx context.Context, ids []string) ([]models.Permission, error) {
+	var permissions []models.Permission
+
+	err := repository.database.WithContext(ctx).Where("id IN ?", ids).Find(&permissions).Error
+
+	if err != nil {
+		return nil, err
+	}
+
 	return permissions, nil
 }
 

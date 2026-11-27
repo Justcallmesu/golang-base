@@ -18,5 +18,5 @@ func NewService(permissionRepository *permission_repository.Repository) *Service
 }
 
 func (service *Service) GetPermissions(ctx context.Context) ([]models.Permission, error) {
-	return service.permissionRepository.GetPermissions(ctx)
+	return service.permissionRepository.FindAll(ctx)
 }
