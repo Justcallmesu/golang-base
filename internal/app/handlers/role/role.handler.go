@@ -103,6 +103,38 @@ func (handler *Handler) UpdateRole(context *gin.Context) {
 	context.JSON(http.StatusOK, response.NewResponse("Role updated successfully", true, role))
 }
 
+func (handler *Handler) UpdateRolePermissions(context *gin.Context) {
+	roleId, parseError := request.ParamUUID(context, "id")
+
+	if parseError != nil {
+		context.Error(parseError)
+		return
+	}
+
+	var updateRolePermissionsDto role_dto.UpdateRolePermissionsDto
+
+	if err := context.ShouldBindJSON(&updateRolePermissionsDto); err != nil {
+		context.Error(request.BindError(err))
+		return
+	}
+
+	userData, err := utils.GetUserData(context)
+
+	if err != nil {
+		context.Error(err)
+		return
+	}
+
+	role, err := handler.roleService.UpdateRolePermissions(context.Request.Context(), roleId, userData.UserID, updateRolePermissionsDto.PermissionIDs)
+
+	if err != nil {
+		context.Error(err)
+		return
+	}
+
+	context.JSON(http.StatusOK, response.NewResponse("Role permissions updated successfully", true, role))
+}
+
 func (handler *Handler) DeleteRole(context *gin.Context) {
 	roleId, parseError := request.ParamUUID(context, "id")
 
