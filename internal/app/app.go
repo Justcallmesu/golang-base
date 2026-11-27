@@ -69,7 +69,7 @@ func NewServices(Repositories *Repositories) (*Services, error) {
 	userService := user_service.NewService(Repositories.UserRepository, Repositories.RoleRepository)
 
 	// Role Service
-	roleService := role_service.NewService(Repositories.RoleRepository, Repositories.UserRepository)
+	roleService := role_service.NewService(Repositories.RoleRepository, Repositories.UserRepository, Repositories.PermissionRepository)
 
 	// Permission Service
 

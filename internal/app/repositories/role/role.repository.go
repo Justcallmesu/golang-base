@@ -78,6 +78,12 @@ func (repository *Repository) Update(role *models.Role, context context.Context)
 	return repository.handleDatabaseError(err)
 }
 
+func (repository *Repository) UpdatePermissions(role *models.Role, permissions []models.Permission, context context.Context) error {
+	return repository.handleDatabaseError(repository.database.WithContext(context).Transaction(func(transaction *gorm.DB) error {
+		return transaction.Model(role).Association("Permissions").Replace(permissions)
+	}))
+}
+
 func (repository *Repository) Delete(roleId types.UUID, context context.Context) error {
 	err := repository.database.WithContext(context).Transaction(func(transaction *gorm.DB) error {
 		result := transaction.Where("ID = ?", roleId).Delete(&models.Role{})
