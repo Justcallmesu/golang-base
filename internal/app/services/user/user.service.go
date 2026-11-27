@@ -57,6 +57,10 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 
 	updateUserDto.ApplyTo(user)
 	if updateUserDto.RoleId != nil {
+		if user.ID == userID {
+			return nil, apperror.BadRequest("cannot change role of the user itself")
+		}
+
 		if err := service.validate(user, context); err != nil {
 			return nil, err
 		}
