@@ -93,8 +93,14 @@ func (handler *Handler) UpdateUser(context *gin.Context) {
 		return
 	}
 
-	user, err := handler.userService.UpdateUser(context.Request.Context(), &updateUserDto, userId)
+	currentUser, err := utils.GetUserData(context)
 
+	if err != nil {
+		context.Error(err)
+		return
+	}
+
+	user, err := handler.userService.UpdateUser(context.Request.Context(), &updateUserDto, userId, currentUser.UserID)
 	if err != nil {
 		context.Error(err)
 		return

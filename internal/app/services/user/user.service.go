@@ -48,19 +48,22 @@ func (service *Service) CreateUser(context context.Context, createUserDto *user_
 	return user, nil
 }
 
-func (service *Service) UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID types.UUID) (*models.User, error) {
+func (service *Service) UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
 	user, updateError := service.userRepository.FindUserByID(userID, context)
 
 	if updateError != nil {
 		return nil, updateError
 	}
 
-	updateUserDto.ApplyTo(user)
 	if updateUserDto.RoleId != nil {
-		if user.ID == userID {
+		roleChanged := user.RoleId == nil || *user.RoleId != *updateUserDto.RoleId
+		if roleChanged && userID == currentUserID {
 			return nil, apperror.BadRequest("cannot change role of the user itself")
 		}
+	}
+	updateUserDto.ApplyTo(user)
 
+	if updateUserDto.RoleId != nil {
 		if err := service.validate(user, context); err != nil {
 			return nil, err
 		}
