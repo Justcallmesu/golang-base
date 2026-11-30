@@ -8,7 +8,6 @@ import (
 	"justcallmesu.com/golang-base/internal/api/response"
 	user_dtos "justcallmesu.com/golang-base/internal/app/dtos/user"
 	user_service "justcallmesu.com/golang-base/internal/app/services/user"
-	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
@@ -130,12 +129,7 @@ func (handler *Handler) DeleteUser(context *gin.Context) {
 		return
 	}
 
-	if currentUser.UserID == userId {
-		context.Error(apperror.BadRequest("you cannot delete your own account"))
-		return
-	}
-
-	err = handler.userService.DeleteUser(context.Request.Context(), userId)
+	err = handler.userService.DeleteUser(context.Request.Context(), userId, currentUser.UserID)
 
 	if err != nil {
 		context.Error(err)

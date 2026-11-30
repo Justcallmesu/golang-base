@@ -93,7 +93,11 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 	return user, nil
 }
 
-func (service *Service) DeleteUser(context context.Context, userID types.UUID) error {
+func (service *Service) DeleteUser(context context.Context, userID, currentUserID types.UUID) error {
+	if userID == currentUserID {
+		return apperror.BadRequest("cannot delete the user itself")
+	}
+
 	if _, err := service.userRepository.FindUserByID(userID, context); err != nil {
 		return err
 	}
