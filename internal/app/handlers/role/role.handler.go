@@ -32,6 +32,11 @@ func (handler *Handler) FindAllRoles(context *gin.Context) {
 		return
 	}
 
+	if err := queryParams.ValidateIDFilters(); err != nil {
+		context.Error(err)
+		return
+	}
+
 	paginatedResponse, err := handler.roleService.GetAllRoles(context.Request.Context(), &queryParams)
 
 	if err != nil {
