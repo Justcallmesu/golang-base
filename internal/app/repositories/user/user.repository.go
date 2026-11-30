@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -36,10 +37,15 @@ func NewRepository(database *gorm.DB) *Repository {
 func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, context context.Context) (*types.PaginatedResponse[models.User], error) {
 
 	queryBuilder := repository.database.Model(&models.User{}).WithContext(context).Preload("Role", nil).Joins("LEFT JOIN roles on roles.Id = users.role_id")
+	combinedIDs := slices.Concat(queryParams.IncludeIDs, queryParams.ExcludeIDs)
 
 	if queryParams.Search != "" {
 		searchPattern := fmt.Sprintf("%%%s%%", queryParams.Search)
 		queryBuilder = queryBuilder.Where("users.username LIKE ? OR roles.name LIKE ?", searchPattern, searchPattern)
+	}
+
+	if len(combinedIDs) > 0 {
+		queryBuilder = queryBuilder.Where("users.id NOT IN ?", combinedIDs)
 	}
 
 	if queryParams.RoleId != "" {
@@ -61,6 +67,11 @@ func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, conte
 	if fetchError != nil {
 		return nil, repository.handleDatabaseError(fetchError)
 	}
+
+	if fetchError = utils.PrependPinnedItems(&queryParams.PaginationQueryParams, paginatedResponse, repository.database.WithContext(context).Preload("Role")); fetchError != nil {
+		return nil, repository.handleDatabaseError(fetchError)
+	}
+
 	return paginatedResponse, nil
 
 }

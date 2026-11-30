@@ -33,6 +33,11 @@ func (handler *Handler) FindAllUsers(context *gin.Context) {
 		return
 	}
 
+	if err := queryParams.ValidateIDFilters(); err != nil {
+		context.Error(err)
+		return
+	}
+
 	paginatedResponse, err := handler.userService.GetAllUsers(context.Request.Context(), &queryParams)
 
 	if err != nil {
