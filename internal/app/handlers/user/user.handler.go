@@ -1,22 +1,35 @@
 package user_handler
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
 	user_dtos "justcallmesu.com/golang-base/internal/app/dtos/user"
+	"justcallmesu.com/golang-base/internal/app/models"
 	user_service "justcallmesu.com/golang-base/internal/app/services/user"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
-type Handler struct {
-	userService *user_service.Service
+type userService interface {
+	GetAllUsers(context context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error)
+	CreateUser(context context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error)
+	UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error)
+	DeleteUser(context context.Context, userID, currentUserID types.UUID) error
+	GetUserByID(context context.Context, userID types.UUID) (*models.User, error)
 }
 
-func NewHandler(userService *user_service.Service) *Handler {
+// This line ensures that the Service struct implements the userService interface. If it doesn't, the code will not compile, providing a compile-time check for interface compliance.
+var _ userService = (*user_service.Service)(nil)
+
+type Handler struct {
+	userService userService
+}
+
+func NewHandler(userService userService) *Handler {
 	return &Handler{
 		userService: userService,
 	}
