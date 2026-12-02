@@ -18,24 +18,11 @@ import (
 )
 
 type fakeUserService struct {
-	getCalled bool
-	getUserID types.UUID
-	getUser   *models.User
-	getError  error
-
-	createCalled bool
-	createError  error
-
-	updateCalled        bool
-	updateUserID        types.UUID
-	updateCurrentUserID types.UUID
-	updateUser          *models.User
-	updateError         error
-
-	deleteCalled        bool
-	deleteError         error
-	deleteUserID        types.UUID
-	deleteCurrentUserID types.UUID
+	serviceCalled        bool
+	serviceUserID        types.UUID
+	serviceCurrentUserID types.UUID
+	serviceUser          *models.User
+	serviceError         error
 }
 
 func (*fakeUserService) GetAllUsers(context context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
@@ -43,31 +30,31 @@ func (*fakeUserService) GetAllUsers(context context.Context, queryParams *user_d
 }
 
 func (fake *fakeUserService) CreateUser(context context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
-	fake.createCalled = true
+	fake.serviceCalled = true
 
 	return &models.User{
 		Username: createUserDto.Username,
-	}, fake.createError
+	}, fake.serviceError
 }
 
 func (fake *fakeUserService) UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
-	fake.updateCalled = true
-	fake.updateUserID = userID
-	fake.updateCurrentUserID = currentUserID
-	return fake.updateUser, fake.updateError
+	fake.serviceCalled = true
+	fake.serviceUserID = userID
+	fake.serviceCurrentUserID = currentUserID
+	return fake.serviceUser, fake.serviceError
 }
 
 func (fake *fakeUserService) DeleteUser(context context.Context, userID, currentUserID types.UUID) error {
-	fake.deleteCalled = true
-	fake.deleteUserID = userID
-	fake.deleteCurrentUserID = currentUserID
-	return fake.deleteError
+	fake.serviceCalled = true
+	fake.serviceUserID = userID
+	fake.serviceCurrentUserID = currentUserID
+	return fake.serviceError
 }
 
 func (fake *fakeUserService) GetUserByID(context context.Context, userID types.UUID) (*models.User, error) {
-	fake.getCalled = true
-	fake.getUserID = userID
-	return fake.getUser, fake.getError
+	fake.serviceCalled = true
+	fake.serviceUserID = userID
+	return fake.serviceUser, fake.serviceError
 }
 
 func TestDeleteUser(test *testing.T) {
@@ -100,7 +87,7 @@ func TestDeleteUser(test *testing.T) {
 
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(test *testing.T) {
-			fake := &fakeUserService{deleteError: testCase.serviceError}
+			fake := &fakeUserService{serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
@@ -119,18 +106,18 @@ func TestDeleteUser(test *testing.T) {
 			}
 
 			if testCase.path == "/users/invalid-uuid" || testCase.path == "/users/00000000-0000-0000-0000-000000000000" {
-				if fake.deleteCalled {
+				if fake.serviceCalled {
 					test.Errorf("service should not be called when the user ID is invalid, but it was called")
 				}
 				return
 			}
 
-			if fake.deleteUserID != targetUserID {
-				test.Errorf("Expected deleteUserID to be %s, got %s", targetUserID, fake.deleteUserID)
+			if fake.serviceUserID != targetUserID {
+				test.Errorf("Expected deleteUserID to be %s, got %s", targetUserID, fake.serviceUserID)
 			}
 
-			if fake.deleteCurrentUserID != currentUserID {
-				test.Errorf("handler passed currentUserID %v, want %v (the logged in user)", fake.deleteCurrentUserID, currentUserID)
+			if fake.serviceCurrentUserID != currentUserID {
+				test.Errorf("handler passed currentUserID %v, want %v (the logged in user)", fake.serviceCurrentUserID, currentUserID)
 			}
 		})
 	}
@@ -162,7 +149,7 @@ func TestGetUserByID(test *testing.T) {
 
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(test *testing.T) {
-			fake := &fakeUserService{getUser: testCase.serviceUser, getError: testCase.serviceError}
+			fake := &fakeUserService{serviceUser: testCase.serviceUser, serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
@@ -176,14 +163,14 @@ func TestGetUserByID(test *testing.T) {
 				test.Errorf("Expected status %d, got %d", testCase.expectedStatus, recorder.Code)
 			}
 			if !testCase.expectCalled {
-				if fake.getCalled {
+				if fake.serviceCalled {
 					test.Errorf("service should not be called when the user ID is invalid, but it was called")
 				}
 				return
 			}
 
-			if fake.getUserID != targetUserID {
-				test.Errorf("Expected getUserID to be %s, got %s", targetUserID, fake.getUserID)
+			if fake.serviceUserID != targetUserID {
+				test.Errorf("Expected getUserID to be %s, got %s", targetUserID, fake.serviceUserID)
 			}
 		})
 	}
@@ -224,7 +211,7 @@ func TestUpdateUser(test *testing.T) {
 
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(test *testing.T) {
-			fake := &fakeUserService{updateUser: testCase.serviceUser, updateError: testCase.serviceError}
+			fake := &fakeUserService{serviceUser: testCase.serviceUser, serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
@@ -246,18 +233,18 @@ func TestUpdateUser(test *testing.T) {
 			}
 
 			if !testCase.expectCalled {
-				if fake.updateCalled {
+				if fake.serviceCalled {
 					test.Errorf("service should not be called when the user ID is invalid or the request body is invalid, but it was called")
 				}
 				return
 			}
 
-			if fake.updateUserID != targetUserID {
-				test.Errorf("Expected updateUserID to be %s, got %s", targetUserID, fake.updateUserID)
+			if fake.serviceUserID != targetUserID {
+				test.Errorf("Expected updateUserID to be %s, got %s", targetUserID, fake.serviceUserID)
 			}
 
-			if fake.updateCurrentUserID != currentUserID {
-				test.Errorf("handler passed currentUserID %v, want %v (the logged in user)", fake.updateCurrentUserID, currentUserID)
+			if fake.serviceCurrentUserID != currentUserID {
+				test.Errorf("handler passed currentUserID %v, want %v (the logged in user)", fake.serviceCurrentUserID, currentUserID)
 			}
 		})
 	}
@@ -289,7 +276,7 @@ func TestCreateUser(test *testing.T) {
 
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(t *testing.T) {
-			fake := &fakeUserService{createError: testCase.serviceError}
+			fake := &fakeUserService{serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
@@ -307,7 +294,7 @@ func TestCreateUser(test *testing.T) {
 			}
 
 			if !testCase.expectCalled {
-				if fake.createCalled {
+				if fake.serviceCalled {
 					t.Errorf("service should not be called when the request body is invalid, but it was called")
 				}
 				return
