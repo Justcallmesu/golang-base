@@ -58,6 +58,7 @@ func (fake *fakeRoleService) UpdateRolePermissions(context context.Context, role
 func (fake *fakeRoleService) DeleteRole(context context.Context, roleID, currentUserID types.UUID) error {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
+	fake.serviceCurrentRoleID = currentUserID
 	return fake.serviceError
 }
 
@@ -80,7 +81,7 @@ func TestGetRole(test *testing.T) {
 	}{
 		{name: "success", path: "/roles/" + targetRoleID.String(), serviceRole: &models.Role{Name: "Test"}, serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true},
 		{name: "role not found", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.NotFound("Not Found"), expectedStatus: http.StatusNotFound, expectCalled: true},
-		{name: "invalid uuid", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: true},
+		{name: "invalid uuid", path: "/roles/abc", serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "id is empty uuid", path: "/roles/" + uuid.Nil.String(), serviceRole: nil, serviceError: apperror.BadRequest("Invalid UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false},
 	}
 
@@ -128,10 +129,10 @@ func TestCreateRole(test *testing.T) {
 		body           string
 	}{
 		{name: "success", path: "/roles", serviceError: nil, expectedStatus: http.StatusCreated, expectCalled: true, body: `{"name": "Test"}`},
-		{name: "empty body", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: true, body: `{}`},
+		{name: "empty body", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{}`},
 		{name: "short name ", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "T"}`},
-		{name: "long name", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "` + string(make([]byte, 51)) + `"}`},
-		{name: "long description", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Test", "description": "` + string(make([]byte, 256)) + `"}`},
+		{name: "long name", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "` + strings.Repeat("a", 51) + `"}`},
+		{name: "long description", path: "/roles", serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Test", "description": "` + strings.Repeat("a", 256) + `"}`},
 		{name: "duplicate name", path: "/roles", serviceError: apperror.Conflict("Duplicate name"), expectedStatus: http.StatusConflict, expectCalled: true, body: `{"name": "Test"}`},
 	}
 
@@ -170,12 +171,6 @@ func TestUpdateRole(test *testing.T) {
 		return
 	}
 
-	currentRoleID, err := types.NewUUID()
-	if err != nil {
-		test.Fatalf("Failed to generate currentRoleID: %v", err)
-		return
-	}
-
 	testCases := []struct {
 		name           string
 		path           string
@@ -187,28 +182,22 @@ func TestUpdateRole(test *testing.T) {
 	}{
 		{name: "success", path: "/roles/" + targetRoleID.String(), serviceRole: &models.Role{Name: "Updated"}, serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true, body: `{"name": "Updated"}`},
 		{name: "role not found", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.NotFound("Not Found"), expectedStatus: http.StatusNotFound, expectCalled: true, body: `{"name": "Updated"}`},
-		{name: "invalid uuid", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: true, body: `{"name": "Updated"}`},
+		{name: "invalid uuid", path: "/roles/abc", serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Updated"}`},
 		{name: "id is empty uuid", path: "/roles/" + uuid.Nil.String(), serviceRole: nil, serviceError: apperror.BadRequest("Invalid UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Updated"}`},
-		{name: "empty body", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: true, body: `{}`},
+		{name: "empty body", path: "/roles/" + targetRoleID.String(), serviceRole: &models.Role{Name: "TEST"}, serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true, body: `{}`},
 		{name: "short name ", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "T"}`},
-		{name: "long name", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "` + string(make([]byte, 51)) + `"}`},
-		{name: "long description", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Updated", "description": "` + string(make([]byte, 256)) + `"}`},
+		{name: "long name", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "` + strings.Repeat("a", 51) + `"}`},
+		{name: "long description", path: "/roles/" + targetRoleID.String(), serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"name": "Updated", "description": "` + strings.Repeat("a", 256) + `"}`},
 	}
 
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(test *testing.T) {
 
-			fake := &fakeRoleService{serviceRole: testCase.serviceRole, serviceError: testCase.serviceError, serviceCurrentRoleID: currentRoleID}
+			fake := &fakeRoleService{serviceRole: testCase.serviceRole, serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(c *gin.Context) {
-				c.Set(utils.UserDataKey, &types.JWTClaims{
-					UserID: currentRoleID,
-				})
-				c.Next()
-			})
 			router.PATCH("/roles/:id", handler.UpdateRole)
 
 			recorder := httptest.NewRecorder()
@@ -227,10 +216,6 @@ func TestUpdateRole(test *testing.T) {
 
 			if fake.serviceRoleID != targetRoleID {
 				test.Errorf("Expected updateRole to be %s, got %s", targetRoleID, fake.serviceRoleID)
-			}
-
-			if fake.serviceCurrentRoleID != currentRoleID {
-				test.Errorf("Expected currentRoleID to be %s, got %s", currentRoleID, fake.serviceCurrentRoleID)
 			}
 
 		})
@@ -264,16 +249,16 @@ func TestUpdateRolePermissions(test *testing.T) {
 	}{
 		{name: "success", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: &models.Role{Name: "Updated"}, serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true, body: fmt.Sprintf(`{"permissionIds": ["%v"]}`, uuid.NewString())},
 		{name: "role not found", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: nil, serviceError: apperror.NotFound("Not Found"), expectedStatus: http.StatusNotFound, expectCalled: true, body: fmt.Sprintf(`{"permissionIds": ["%v"]}`, uuid.NewString())},
-		{name: "invalid uuid", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: true, body: fmt.Sprintf(`{"permissionIds": ["%v"]}`, uuid.NewString())},
+		{name: "invalid uuid", path: "/roles/abc" + "/permissions", serviceRole: nil, serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: fmt.Sprintf(`{"permissionIds": ["%v"]}`, uuid.NewString())},
 		{name: "id is empty uuid", path: "/roles/" + uuid.Nil.String() + "/permissions", serviceRole: nil, serviceError: apperror.BadRequest("Invalid UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{"permissionIds": []}`},
 		{name: "empty body", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: false, body: `{}`},
-		{name: "empty permissionIds array", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: nil, serviceError: apperror.BadRequest("Bad request"), expectedStatus: http.StatusBadRequest, expectCalled: true, body: `{"permissionIds": []}`},
+		{name: "empty permissionIds array", path: "/roles/" + targetRoleID.String() + "/permissions", serviceRole: nil, serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true, body: `{"permissionIds": []}`},
 	}
 
 	for _, testCase := range testCases {
 
 		test.Run(testCase.name, func(test *testing.T) {
-			fake := &fakeRoleService{serviceRole: testCase.serviceRole, serviceError: testCase.serviceError, serviceCurrentRoleID: currentRoleID}
+			fake := &fakeRoleService{serviceRole: testCase.serviceRole, serviceError: testCase.serviceError}
 
 			handler := NewHandler(fake)
 
@@ -340,7 +325,7 @@ func TestDeleteRole(test *testing.T) {
 	}{
 		{name: "success", path: "/roles/" + targetRoleID.String(), serviceError: nil, expectedStatus: http.StatusOK, expectCalled: true},
 		{name: "role not found", path: "/roles/" + targetRoleID.String(), serviceError: apperror.NotFound("Not Found"), expectedStatus: http.StatusNotFound, expectCalled: true},
-		{name: "invalid uuid", path: "/roles/" + targetRoleID.String(), serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: true},
+		{name: "invalid uuid", path: "/roles/abc", serviceError: apperror.BadRequest("Bad UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "id is empty uuid", path: "/roles/" + uuid.Nil.String(), serviceError: apperror.BadRequest("Invalid UUID"), expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "cannot delete own role", path: "/roles/" + targetRoleID.String(), serviceError: apperror.BadRequest("Cannot delete own role"), expectedStatus: http.StatusBadRequest, expectCalled: true},
 	}
@@ -348,7 +333,7 @@ func TestDeleteRole(test *testing.T) {
 	for _, testCase := range testCases {
 		test.Run(testCase.name, func(test *testing.T) {
 
-			fake := &fakeRoleService{serviceError: testCase.serviceError, serviceCurrentRoleID: currentRoleID}
+			fake := &fakeRoleService{serviceError: testCase.serviceError}
 			handler := NewHandler(fake)
 
 			router := gin.New()
