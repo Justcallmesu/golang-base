@@ -121,7 +121,7 @@ func printPretty(r requestLog) {
 		pretty, err := json.MarshalIndent(r.Body, " ", " ")
 
 		if err != nil {
-			pretty = []byte(fmt.Sprint(r.Body))
+			pretty = fmt.Append(nil, r.Body)
 		}
 		fmt.Fprintf(&b, " %s\n", pretty)
 	}
