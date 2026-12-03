@@ -41,11 +41,7 @@ func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
 		refreshToken, err := context.Cookie(middleware.CookieService.RefreshTokenName)
 
 		if err != nil || refreshToken == "" {
-			if err = middleware.CookieService.ResetTokenCookies(context); err != nil {
-				context.Error(err)
-				context.Abort()
-				return
-			}
+			middleware.CookieService.ResetTokenCookies(context)
 			middleware.unauthorized(context, "")
 			return
 		}
@@ -54,11 +50,7 @@ func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
 
 		if err != nil {
 			if apperror.IsKind(err, apperror.KindUnauthorized) {
-				if err = middleware.CookieService.ResetTokenCookies(context); err != nil {
-					context.Error(err)
-					context.Abort()
-					return
-				}
+				middleware.CookieService.ResetTokenCookies(context)
 				middleware.unauthorized(context, "")
 				return
 			}
@@ -71,11 +63,7 @@ func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
 		claims, err := middleware.JWTService.ParseToken(rotatedTokens.AccessToken, types.AccessTokenType)
 
 		if err != nil {
-			if err = middleware.CookieService.ResetTokenCookies(context); err != nil {
-				context.Error(err)
-				context.Abort()
-				return
-			}
+			middleware.CookieService.ResetTokenCookies(context)
 			middleware.unauthorized(context, "")
 			return
 		}

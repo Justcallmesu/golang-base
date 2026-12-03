@@ -117,12 +117,7 @@ func (handler *AuthHandler) Logout(context *gin.Context) {
 		return
 	}
 
-	resetTokenError := handler.cookieService.ResetTokenCookies(context)
-
-	if resetTokenError != nil {
-		context.Error(resetTokenError)
-		return
-	}
+	handler.cookieService.ResetTokenCookies(context)
 
 	context.JSON(http.StatusAccepted, response.NewResponse("Logout Success", true, nil))
 }

@@ -17,6 +17,8 @@ type Service struct {
 
 	RefreshTokenName string
 	AccessTokenName  string
+
+	secureCookies bool
 }
 
 func NewService() (*Service, error) {
@@ -45,15 +47,30 @@ func NewService() (*Service, error) {
 		accessTokenExpiration:  time.Duration(accessTokenExpiration) * time.Minute,
 		RefreshTokenName:       os.Getenv("COOKIE_REFRESH_TOKEN"),
 		AccessTokenName:        os.Getenv("COOKIE_ACCESS_TOKEN"),
+		secureCookies:          os.Getenv("APP_ENV") != "development", // Set to true if not in development environment
 	}, nil
 }
 
-func (service *Service) ResetTokenCookies(context *gin.Context) error {
+func (service *Service) ResetTokenCookies(context *gin.Context) {
+	http.SetCookie(context.Writer, &http.Cookie{
+		Name:     service.RefreshTokenName,
+		Value:    "",
+		MaxAge:   -1,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   service.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
+	http.SetCookie(context.Writer, &http.Cookie{
+		Name:     service.AccessTokenName,
+		Value:    "",
+		MaxAge:   -1,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   service.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
 
-	context.SetCookie(service.RefreshTokenName, "", -1, "/", "", false, true)
-	context.SetCookie(service.AccessTokenName, "", -1, "/", "", false, true)
-
-	return nil
 }
 
 func (service *Service) GenerateTokenCookies(context *gin.Context, tokenCookie *cookie_dtos.TokenCookie) {
@@ -65,7 +82,7 @@ func (service *Service) GenerateTokenCookies(context *gin.Context, tokenCookie *
 			MaxAge:   int(service.refreshTokenExpiration.Seconds()),
 			Path:     "/",
 			HttpOnly: true,
-			Secure:   service.isSecureRequest(context), // Set to true if using HTTPS (recommended)
+			Secure:   service.secureCookies,
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
@@ -77,12 +94,8 @@ func (service *Service) GenerateTokenCookies(context *gin.Context, tokenCookie *
 			MaxAge:   int(service.accessTokenExpiration.Seconds()),
 			Path:     "/",
 			HttpOnly: true,
-			Secure:   service.isSecureRequest(context), // Set to true if using HTTPS (recommended)
+			Secure:   service.secureCookies,
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
-}
-
-func (service *Service) isSecureRequest(context *gin.Context) bool {
-	return context.Request.URL.Scheme == "https" || context.Request.TLS != nil
 }
