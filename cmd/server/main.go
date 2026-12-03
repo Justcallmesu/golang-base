@@ -55,6 +55,15 @@ func run() int {
 		return 1
 	}
 
+	origins, corsErr := config.CORSAllowedOrigins(appEnv)
+
+	if corsErr != nil {
+		slog.Error("Error configuring CORS allowed origins", "error", corsErr)
+		return 1
+	}
+
+	slog.Info("Starting server", "port", appPort, "env", appEnv, "version", Version, "corsOrigins", origins)
+
 	// Initialize Gin engine and database connection
 	Engine := gin.New()
 	if err := Engine.SetTrustedProxies(nil); err != nil {
@@ -72,7 +81,7 @@ func run() int {
 	}))
 	Engine.Use(cors.New(
 		cors.Config{
-			AllowOrigins:     []string{"http://localhost:3000", "http://localhost:5173"},
+			AllowOrigins:     origins,
 			AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
 			ExposeHeaders:    []string{"Content-Length", "Content-Type"},
 			AllowCredentials: true,
