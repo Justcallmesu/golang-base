@@ -74,7 +74,7 @@ func run() int {
 	Engine.Use(gin.Recovery())
 	Engine.Use(middleware.SecurityHeaders())
 	Engine.Use(middleware.RequestLogger(middleware.LoggerConfig{
-		LogBody:      true,
+		LogBody:      appEnv == "development",
 		MaxBodyBytes: 4 << 10,
 		SkipPaths:    map[string]struct{}{"/health": {}},
 		Pretty:       appEnv == "development",
