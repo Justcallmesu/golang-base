@@ -47,55 +47,33 @@ func NewService() (*Service, error) {
 		accessTokenExpiration:  time.Duration(accessTokenExpiration) * time.Minute,
 		RefreshTokenName:       os.Getenv("COOKIE_REFRESH_TOKEN"),
 		AccessTokenName:        os.Getenv("COOKIE_ACCESS_TOKEN"),
-		secureCookies:          os.Getenv("APP_ENV") != "development", // Set to true if not in development environment
+		secureCookies:          os.Getenv("APP_ENV") != "development",
 	}, nil
 }
 
 func (service *Service) ResetTokenCookies(context *gin.Context) {
-	http.SetCookie(context.Writer, &http.Cookie{
-		Name:     service.RefreshTokenName,
-		Value:    "",
-		MaxAge:   -1,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   service.secureCookies,
-		SameSite: http.SameSiteLaxMode,
-	})
-	http.SetCookie(context.Writer, &http.Cookie{
-		Name:     service.AccessTokenName,
-		Value:    "",
-		MaxAge:   -1,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   service.secureCookies,
-		SameSite: http.SameSiteLaxMode,
-	})
-
+	service.writeCookie(context, service.RefreshTokenName, "", -1)
+	service.writeCookie(context, service.AccessTokenName, "", -1)
 }
 
 func (service *Service) GenerateTokenCookies(context *gin.Context, tokenCookie *cookie_dtos.TokenCookie) {
-
 	if tokenCookie.RefreshToken != "" {
-		http.SetCookie(context.Writer, &http.Cookie{
-			Name:     service.RefreshTokenName,
-			Value:    tokenCookie.RefreshToken,
-			MaxAge:   int(service.refreshTokenExpiration.Seconds()),
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   service.secureCookies,
-			SameSite: http.SameSiteLaxMode,
-		})
+		service.writeCookie(context, service.RefreshTokenName, tokenCookie.RefreshToken, int(service.refreshTokenExpiration.Seconds()))
 	}
 
 	if tokenCookie.AccessToken != "" {
-		http.SetCookie(context.Writer, &http.Cookie{
-			Name:     service.AccessTokenName,
-			Value:    tokenCookie.AccessToken,
-			MaxAge:   int(service.accessTokenExpiration.Seconds()),
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   service.secureCookies,
-			SameSite: http.SameSiteLaxMode,
-		})
+		service.writeCookie(context, service.AccessTokenName, tokenCookie.AccessToken, int(service.accessTokenExpiration.Seconds()))
 	}
+}
+
+func (service *Service) writeCookie(context *gin.Context, name string, value string, maxAge int) {
+	http.SetCookie(context.Writer, &http.Cookie{
+		Name:     name,
+		Value:    value,
+		MaxAge:   maxAge,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   service.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
 }
