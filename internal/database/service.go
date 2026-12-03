@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"time"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
 	"gorm.io/driver/mysql"
@@ -14,6 +15,13 @@ import (
 	"gorm.io/gorm"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/utils"
+)
+
+const (
+	maxOpenConns    = 25
+	maxIdleConns    = 25
+	connMaxLifetime = 30 * time.Minute
+	connMaxIdleTime = 5 * time.Minute
 )
 
 var gormConfig = &gorm.Config{
@@ -38,6 +46,16 @@ func InitConnection() (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	databaseSQL, err := database.DB()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get database instance: %w", err)
+	}
+
+	databaseSQL.SetMaxOpenConns(maxOpenConns)
+	databaseSQL.SetMaxIdleConns(maxIdleConns)
+	databaseSQL.SetConnMaxLifetime(connMaxLifetime)
+	databaseSQL.SetConnMaxIdleTime(connMaxIdleTime)
 
 	slog.Info("Database Connected Successfully")
 	return database, nil
