@@ -28,9 +28,10 @@ import (
 	"justcallmesu.com/golang-base/internal/database"
 )
 
+var Version = "dev" // This will be set during build time using ldflags
+
 func main() {
 	os.Exit(run())
-
 }
 
 func run() int {
@@ -89,6 +90,12 @@ func run() int {
 		slog.Error("Error initializing database connection", "error", databaseError)
 		return 1
 	}
+	databaseInstance, databaseError := databaseConnection.DB()
+
+	if databaseError != nil {
+		slog.Error("Error getting database instance", "error", databaseError)
+		return 1
+	}
 
 	defer func() {
 		if err := database.CloseConnection(databaseConnection); err != nil {
@@ -118,7 +125,7 @@ func run() int {
 	var middlewares = app.NewMiddlewares(services)
 
 	// Cors
-	routes.SetupRoutes(Engine, repositories, services, middlewares)
+	routes.SetupRoutes(Engine, repositories, services, middlewares, databaseInstance, Version)
 
 	// Validator
 
