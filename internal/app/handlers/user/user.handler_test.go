@@ -267,8 +267,8 @@ func TestCreateUser(test *testing.T) {
 		body           string
 	}{
 		{name: "success", path: "/users", body: fmt.Sprintf(`{"username": "NewUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleId), serviceError: nil, expectedStatus: http.StatusCreated, expectCalled: true},
-		{name: "username too short", path: "/users", body: `{"username":"ab","password":"Password123!"}`, expectedStatus: http.StatusBadRequest, expectCalled: false},
-		{name: "password too short", path: "/users", body: `{"username":"NewUser","password":"short"}`, expectedStatus: http.StatusBadRequest, expectCalled: false},
+		{name: "username too short", path: "/users", body: fmt.Sprintf(`{"username":"ab","password":"Password123!","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleId), expectedStatus: http.StatusBadRequest, expectCalled: false},
+		{name: "password too short", path: "/users", body: fmt.Sprintf(`{"username":"NewUser","password":"short","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleId), expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "malformed json", path: "/users", body: `{"username":`, expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "empty body", path: "/users", body: "", expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "duplicate username", path: "/users", body: fmt.Sprintf(`{"username": "ExistingUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleId), serviceError: apperror.Conflict("username already exists"), expectedStatus: http.StatusConflict, expectCalled: true},
