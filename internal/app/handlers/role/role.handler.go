@@ -1,22 +1,35 @@
 package role_handler
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
 	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
+	"justcallmesu.com/golang-base/internal/app/models"
 	role_service "justcallmesu.com/golang-base/internal/app/services/role"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
-type Handler struct {
-	roleService *role_service.Service
+type roleService interface {
+	GetAllRoles(context context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error)
+	GetRoleByID(context context.Context, roleID types.UUID) (*models.Role, error)
+	CreateRole(context context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error)
+	UpdateRole(context context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error)
+	UpdateRolePermissions(context context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error)
+	DeleteRole(context context.Context, roleID, currentUserID types.UUID) error
 }
 
-func NewHandler(roleService *role_service.Service) *Handler {
+var _ roleService = (*role_service.Service)(nil)
+
+type Handler struct {
+	roleService roleService
+}
+
+func NewHandler(roleService roleService) *Handler {
 	return &Handler{
 		roleService: roleService,
 	}
