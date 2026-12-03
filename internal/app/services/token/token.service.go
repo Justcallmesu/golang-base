@@ -3,61 +3,22 @@ package token_service
 import (
 	"errors"
 	"fmt"
-	"os"
-	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
-	"justcallmesu.com/golang-base/internal/common/utils"
+	"justcallmesu.com/golang-base/internal/config"
 )
 
 type Service struct {
-	accessTokenSecret  string
-	refreshTokenSecret string
-
-	/*
-		Jwt Configuration
-	*/
-	accessTokenExpiration  time.Duration
-	refreshTokenExpiration time.Duration
-	issuer                 string
+	jwtConfig *config.JWTConfig
 }
 
-func NewService() (*Service, error) {
-	accessTokenExpiration, err := strconv.ParseInt(utils.GetEnv("JWT_ACCESS_EXPIRATION", "15"), 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing JWT_ACCESS_EXPIRATION: %w", err)
-	}
-
-	refreshTokenExpiration, err := strconv.ParseInt(utils.GetEnv("JWT_REFRESH_EXPIRATION", "24"), 10, 64)
-	if err != nil {
-		return nil, fmt.Errorf("error parsing JWT_REFRESH_EXPIRATION: %w", err)
-	}
-
-	issuer := utils.GetEnv("APP_NAME", "MyApp")
-
-	accessTokenExpirationDate := time.Duration(accessTokenExpiration) * time.Minute
-	refreshTokenExpirationDate := time.Duration(refreshTokenExpiration) * time.Hour
-
-	accessTokenSecret := os.Getenv("JWT_ACCESS_SECRET")
-	if accessTokenSecret == "" {
-		return nil, errors.New("JWT_ACCESS_SECRET is not set")
-	}
-
-	refreshTokenSecret := os.Getenv("JWT_REFRESH_SECRET")
-	if refreshTokenSecret == "" {
-		return nil, errors.New("JWT_REFRESH_SECRET is not set")
-	}
-
+func NewService(configData *config.JWTConfig) *Service {
 	return &Service{
-		accessTokenSecret:      accessTokenSecret,
-		refreshTokenSecret:     refreshTokenSecret,
-		accessTokenExpiration:  accessTokenExpirationDate,
-		refreshTokenExpiration: refreshTokenExpirationDate,
-		issuer:                 issuer,
-	}, nil
+		jwtConfig: configData,
+	}
 }
 
 func (service *Service) GenerateToken(userId types.UUID, username string, tokenType types.TokenType, tokenVersion int) (string, error) {
@@ -68,16 +29,16 @@ func (service *Service) GenerateToken(userId types.UUID, username string, tokenT
 
 	switch tokenType {
 	case types.AccessTokenType:
-		expiresAt = jwt.NewNumericDate(time.Now().Add(service.accessTokenExpiration))
-		secret = service.accessTokenSecret
+		expiresAt = jwt.NewNumericDate(time.Now().Add(service.jwtConfig.JWTAccessTokenExpiry))
+		secret = service.jwtConfig.JWTAccessTokenSecret
 	case types.RefreshTokenType:
-		expiresAt = jwt.NewNumericDate(time.Now().Add(service.refreshTokenExpiration))
-		secret = service.refreshTokenSecret
+		expiresAt = jwt.NewNumericDate(time.Now().Add(service.jwtConfig.JWTRefreshTokenExpiry))
+		secret = service.jwtConfig.JWTRefreshTokenSecret
 	default:
 		return "", apperror.Internal(errors.New("invalid token type"))
 	}
 
-	claims := service.NewJwtClaims(userId, username, service.issuer, expiresAt.Time, tokenVersion)
+	claims := service.NewJwtClaims(userId, username, expiresAt.Time, tokenVersion)
 	token = jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	signedToken, generateError = token.SignedString([]byte(secret))
@@ -101,9 +62,9 @@ func (service *Service) ParseToken(tokenString string, tokenType types.TokenType
 
 		switch tokenType {
 		case types.AccessTokenType:
-			return []byte(service.accessTokenSecret), nil
+			return []byte(service.jwtConfig.JWTAccessTokenSecret), nil
 		case types.RefreshTokenType:
-			return []byte(service.refreshTokenSecret), nil
+			return []byte(service.jwtConfig.JWTRefreshTokenSecret), nil
 		}
 		return nil, apperror.Internal(errors.New("invalid token type"))
 	})
@@ -131,7 +92,7 @@ func (service *Service) ParseToken(tokenString string, tokenType types.TokenType
 	return parsedClaims, nil
 }
 
-func (service *Service) NewJwtClaims(userId types.UUID, username, issuer string, expiresAt time.Time, tokenVersion int) *types.JWTClaims {
+func (service *Service) NewJwtClaims(userId types.UUID, username string, expiresAt time.Time, tokenVersion int) *types.JWTClaims {
 	return &types.JWTClaims{
 		UserID:       userId,
 		Username:     username,
@@ -139,7 +100,7 @@ func (service *Service) NewJwtClaims(userId types.UUID, username, issuer string,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			Issuer:    issuer,
+			Issuer:    service.jwtConfig.Issuer,
 		},
 	}
 }

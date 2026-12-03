@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/log"
 	"justcallmesu.com/golang-base/internal/common/logger"
-	"justcallmesu.com/golang-base/internal/common/utils"
 	"justcallmesu.com/golang-base/internal/config"
 	"justcallmesu.com/golang-base/internal/database"
 	"justcallmesu.com/golang-base/internal/database/seeds"
@@ -15,17 +14,21 @@ import (
 
 func main() {
 
-	configError := config.LoadConfig()
+	configData, configError := config.LoadConfig()
 
 	if configError != nil {
 		slog.Error("Error loading configuration", "error", configError)
 		os.Exit(1)
 	}
 
-	appEnv := utils.GetEnv("APP_ENV", "development")
-	slog.SetDefault(logger.New(appEnv))
+	slog.SetDefault(logger.New(configData.AppEnv))
 
-	database, databaseError := database.InitConnection()
+	if configData.AdminPassword == "" && configData.AppEnv != "development" {
+		slog.Error("SEED_ADMIN_PASSWORD is required except in development")
+		os.Exit(1)
+	}
+
+	database, databaseError := database.InitConnection(configData.DatabaseConfig)
 
 	if databaseError != nil {
 		slog.Error("Error initializing database connection", "error", databaseError)
@@ -60,6 +63,5 @@ func main() {
 	seeds.PermissionSeeder(database, seedLogger)
 	seeds.RoleSeeder(database, seedLogger)
 	seeds.RolePermissionSeeder(database, seedLogger)
-	seeds.UserSeeder(database, seedLogger)
-
+	seeds.UserSeeder(database, seedLogger, configData)
 }

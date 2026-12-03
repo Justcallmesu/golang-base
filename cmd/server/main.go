@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/signal"
 	"reflect"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -23,7 +22,6 @@ import (
 	"justcallmesu.com/golang-base/internal/api/routes"
 	"justcallmesu.com/golang-base/internal/app"
 	"justcallmesu.com/golang-base/internal/common/logger"
-	"justcallmesu.com/golang-base/internal/common/utils"
 	"justcallmesu.com/golang-base/internal/config"
 	"justcallmesu.com/golang-base/internal/database"
 )
@@ -35,34 +33,16 @@ func main() {
 }
 
 func run() int {
-	// Load configuration
-	configError := config.LoadConfig()
+	configData, configError := config.LoadConfig()
 
 	if configError != nil {
 		slog.Error("Error loading configuration", "error", configError)
 		return 1
 	}
 
-	// Get environment variables
-	appPort := utils.GetEnv("APP_PORT", "3000")
-	appEnv := utils.GetEnv("APP_ENV", "development")
-	syncOnstart, parseErr := strconv.ParseBool(utils.GetEnv("DB_SYNC_ON_START", "false"))
+	slog.SetDefault(logger.New(configData.AppEnv))
 
-	slog.SetDefault(logger.New(appEnv))
-
-	if parseErr != nil {
-		slog.Error("Error parsing DB_SYNC_ON_START", "error", parseErr)
-		return 1
-	}
-
-	origins, corsErr := config.CORSAllowedOrigins(appEnv)
-
-	if corsErr != nil {
-		slog.Error("Error configuring CORS allowed origins", "error", corsErr)
-		return 1
-	}
-
-	slog.Info("Starting server", "port", appPort, "env", appEnv, "version", Version, "corsOrigins", origins)
+	slog.Info("Starting server", "port", configData.AppPort, "env", configData.AppEnv, "version", Version, "corsOrigins", configData.CORSAllowedOrigins)
 
 	// Initialize Gin engine and database connection
 	Engine := gin.New()
@@ -74,14 +54,14 @@ func run() int {
 	Engine.Use(gin.Recovery())
 	Engine.Use(middleware.SecurityHeaders())
 	Engine.Use(middleware.RequestLogger(middleware.LoggerConfig{
-		LogBody:      appEnv == "development",
+		LogBody:      configData.AppEnv == "development",
 		MaxBodyBytes: 4 << 10,
 		SkipPaths:    map[string]struct{}{"/health": {}},
-		Pretty:       appEnv == "development",
+		Pretty:       configData.AppEnv == "development",
 	}))
 	Engine.Use(cors.New(
 		cors.Config{
-			AllowOrigins:     origins,
+			AllowOrigins:     configData.CORSAllowedOrigins,
 			AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
 			ExposeHeaders:    []string{"Content-Length", "Content-Type"},
 			AllowCredentials: true,
@@ -93,7 +73,7 @@ func run() int {
 
 	Engine.Use(middleware.ErrorHandler())
 
-	databaseConnection, databaseError := database.InitConnection()
+	databaseConnection, databaseError := database.InitConnection(configData.DatabaseConfig)
 
 	if databaseError != nil {
 		slog.Error("Error initializing database connection", "error", databaseError)
@@ -113,7 +93,7 @@ func run() int {
 	}()
 
 	// Perform database migration if enabled
-	if syncOnstart {
+	if configData.SyncOnStart {
 		migrationError := database.Migrations(databaseConnection)
 		if migrationError != nil {
 			slog.Error("Database migration failed", "error", migrationError)
@@ -124,7 +104,7 @@ func run() int {
 
 	// Initialize Modules
 	var repositories = app.NewRepositories(databaseConnection)
-	var services, serviceError = app.NewServices(repositories)
+	var services, serviceError = app.NewServices(repositories, configData)
 
 	if serviceError != nil {
 		slog.Error("Invalid Configuration", "error", serviceError)
@@ -156,7 +136,7 @@ func run() int {
 
 	// Setup Routes
 	serverInstance := &http.Server{
-		Addr:              fmt.Sprintf(":%s", appPort),
+		Addr:              fmt.Sprintf(":%s", configData.AppPort),
 		Handler:           Engine, // Gin Engine As Handler
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

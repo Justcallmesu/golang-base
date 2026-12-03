@@ -1,8 +1,6 @@
 package app
 
 import (
-	"fmt"
-
 	"gorm.io/gorm"
 	cookies_service "justcallmesu.com/golang-base/internal/api/cookies"
 	"justcallmesu.com/golang-base/internal/api/middleware"
@@ -15,6 +13,7 @@ import (
 	role_service "justcallmesu.com/golang-base/internal/app/services/role"
 	tokens "justcallmesu.com/golang-base/internal/app/services/token"
 	user_service "justcallmesu.com/golang-base/internal/app/services/user"
+	"justcallmesu.com/golang-base/internal/config"
 )
 
 type Services struct {
@@ -51,16 +50,10 @@ func NewRepositories(database *gorm.DB) *Repositories {
 	}
 }
 
-func NewServices(Repositories *Repositories) (*Services, error) {
-	cookieService, err := cookies_service.NewService()
-	if err != nil {
-		return nil, fmt.Errorf("failed to create cookie service: %w", err)
-	}
+func NewServices(Repositories *Repositories, configData *config.Config) (*Services, error) {
+	cookieService := cookies_service.NewService(configData.CookieConfig)
 
-	jwtService, err := tokens.NewService()
-	if err != nil {
-		return nil, fmt.Errorf("failed to create JWT service: %w", err)
-	}
+	jwtService := tokens.NewService(configData.JWTConfig)
 
 	navigationMenuService := navigation_menu_service.NewService()
 	authService := auth_service.NewService(Repositories.UserRepository, jwtService, navigationMenuService)

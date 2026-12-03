@@ -30,7 +30,7 @@ func NewAuthMiddleware(authService *auth_service.Service, jwtService *token_serv
 func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
 	return func(context *gin.Context) {
 
-		if access, err := context.Cookie(middleware.CookieService.AccessTokenName); err == nil {
+		if access, err := middleware.CookieService.AccessTokenCookie(context); err == nil {
 			if claims, err := middleware.JWTService.ParseToken(access, types.AccessTokenType); err == nil {
 				context.Set(utils.UserDataKey, claims)
 				context.Next()
@@ -38,7 +38,7 @@ func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
 			}
 		}
 
-		refreshToken, err := context.Cookie(middleware.CookieService.RefreshTokenName)
+		refreshToken, err := middleware.CookieService.RefreshTokenCookie(context)
 
 		if err != nil || refreshToken == "" {
 			middleware.CookieService.ResetTokenCookies(context)

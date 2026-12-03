@@ -1,12 +1,10 @@
 package database
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/url"
-	"os"
 	"time"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
@@ -14,7 +12,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"justcallmesu.com/golang-base/internal/app/models"
-	"justcallmesu.com/golang-base/internal/common/utils"
+	"justcallmesu.com/golang-base/internal/config"
 )
 
 const (
@@ -28,17 +26,17 @@ var gormConfig = &gorm.Config{
 	TranslateError: true,
 }
 
-func InitConnection() (*gorm.DB, error) {
-	databaseType := DatabaseType(utils.GetDefaultValue(os.Getenv("DB_TYPE"), "mysql"))
+func InitConnection(databaseConfig *config.DatabaseConfig) (*gorm.DB, error) {
+	databaseType := DatabaseType(databaseConfig.DatabaseType)
 
 	var database *gorm.DB
 	var err error
 
 	switch databaseType {
 	case MySQL:
-		database, err = ConnectSQL()
+		database, err = ConnectSQL(databaseConfig)
 	case Postgres:
-		database, err = ConnectPostgres()
+		database, err = ConnectPostgres(databaseConfig)
 	default:
 		return nil, fmt.Errorf("unsupported database type, supported types are: mysql, postgres")
 	}
@@ -76,14 +74,16 @@ func CloseConnection(database *gorm.DB) error {
 	return nil
 }
 
-func ConnectSQL() (*gorm.DB, error) {
-	dsn, err := GetDatabaseDSN()
+func ConnectSQL(databaseConfig *config.DatabaseConfig) (*gorm.DB, error) {
+	mysqlConfig := mysqldriver.NewConfig()
+	mysqlConfig.User = databaseConfig.DatabaseUser
+	mysqlConfig.Passwd = databaseConfig.DatabasePassword
+	mysqlConfig.Net = "tcp"
+	mysqlConfig.Addr = net.JoinHostPort(databaseConfig.DatabaseHost, databaseConfig.DatabasePort)
+	mysqlConfig.DBName = databaseConfig.DatabaseName
+	mysqlConfig.ParseTime = true
 
-	if err != nil {
-		return nil, fmt.Errorf("failed to get SQL database DSN: %w", err)
-	}
-
-	database, err := gorm.Open(mysql.Open(dsn), gormConfig)
+	database, err := gorm.Open(mysql.Open(mysqlConfig.FormatDSN()), gormConfig)
 
 	if err != nil {
 		return nil, fmt.Errorf("SQL database connection failed: %w", err)
@@ -92,53 +92,22 @@ func ConnectSQL() (*gorm.DB, error) {
 	return database, nil
 }
 
-func ConnectPostgres() (*gorm.DB, error) {
-	dsn, err := GetDatabaseDSN()
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to get Postgres database DSN: %w", err)
+func ConnectPostgres(databaseConfig *config.DatabaseConfig) (*gorm.DB, error) {
+	postgresURL := url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(databaseConfig.DatabaseUser, databaseConfig.DatabasePassword),
+		Host:     net.JoinHostPort(databaseConfig.DatabaseHost, databaseConfig.DatabasePort),
+		Path:     "/" + databaseConfig.DatabaseName,
+		RawQuery: "sslmode=disable",
 	}
 
-	database, err := gorm.Open(postgres.Open(dsn), gormConfig)
+	database, err := gorm.Open(postgres.Open(postgresURL.String()), gormConfig)
 
 	if err != nil {
 		return nil, fmt.Errorf("postgres database connection failed: %w", err)
 	}
 
 	return database, nil
-}
-
-func GetDatabaseDSN() (string, error) {
-	databaseUser := utils.GetDefaultValue(os.Getenv("DB_USER"), "root")
-	databaseHost := utils.GetDefaultValue(os.Getenv("DB_HOST"), "localhost")
-	databasePort := utils.GetDefaultValue(os.Getenv("DB_PORT"), "3306")
-	databaseName := utils.GetDefaultValue(os.Getenv("DB_NAME"), "golang_base")
-
-	databaseType := DatabaseType(utils.GetDefaultValue(os.Getenv("DB_TYPE"), "mysql"))
-	databasePassword := utils.GetDefaultValue(os.Getenv("DB_PASSWORD"), "")
-
-	switch databaseType {
-	case MySQL:
-		mysqlConfig := mysqldriver.NewConfig()
-		mysqlConfig.User = databaseUser
-		mysqlConfig.Passwd = databasePassword
-		mysqlConfig.Net = "tcp"
-		mysqlConfig.Addr = net.JoinHostPort(databaseHost, databasePort)
-		mysqlConfig.DBName = databaseName
-		mysqlConfig.ParseTime = true
-		return mysqlConfig.FormatDSN(), nil
-	case Postgres:
-		postgresURL := url.URL{
-			Scheme:   "postgres",
-			User:     url.UserPassword(databaseUser, databasePassword),
-			Host:     net.JoinHostPort(databaseHost, databasePort),
-			Path:     "/" + databaseName,
-			RawQuery: "sslmode=disable",
-		}
-		return postgresURL.String(), nil
-	default:
-		return "", errors.New("unsupported database type, supported types are: mysql, postgres")
-	}
 }
 
 func Migrations(database *gorm.DB) error {

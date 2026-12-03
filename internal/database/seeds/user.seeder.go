@@ -1,13 +1,11 @@
 package seeds
 
 import (
-	"errors"
-	"os"
-
 	"github.com/charmbracelet/log"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"justcallmesu.com/golang-base/internal/app/models"
+	"justcallmesu.com/golang-base/internal/config"
 )
 
 type UserSeederModel struct {
@@ -26,7 +24,7 @@ var Users = []*UserSeederModel{
 	},
 }
 
-func UserSeeder(database *gorm.DB, logger *log.Logger) {
+func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config) {
 
 	logger.Info("Running User Seeders...")
 
@@ -38,12 +36,12 @@ func UserSeeder(database *gorm.DB, logger *log.Logger) {
 			var user = *userSeeder.User
 
 			if user.Username == "admin" {
-				password, err := HandleAdminPassword(user.Password)
-				if err != nil {
-					logger.Errorf("Error handling admin password: %v", err)
-					continue
+				if configData.AdminPassword == "" {
+					logger.Warn("SEED_ADMIN_PASSWORD is not set, using default password for admin user")
+					user.Password = "superadminpassword"
+				} else {
+					user.Password = configData.AdminPassword
 				}
-				user.Password = password
 			}
 
 			if err := user.SetPassword(user.Password); err != nil {
@@ -93,17 +91,4 @@ func UserSeeder(database *gorm.DB, logger *log.Logger) {
 
 	logger.Info("User Seed Finished...")
 
-}
-
-func HandleAdminPassword(defaultPassword string) (string, error) {
-	password := os.Getenv("SEED_ADMIN_PASSWORD")
-
-	if password == "" && os.Getenv("APP_ENV") == "production" {
-		return "", errors.New("SEED_ADMIN_PASSWORD is required in production")
-	} else if password == "" {
-		log.Warn("SEED_ADMIN_PASSWORD is not set, using default password for admin user")
-		password = defaultPassword
-	}
-
-	return password, nil
 }
