@@ -34,7 +34,7 @@ func (repository *Repository) FindAll(queryParams *role_dto.RoleQueryDto, contex
 
 	if queryParams.Search != "" {
 		searchPattern := fmt.Sprintf("%%%s%%", queryParams.Search)
-		queryBuilder = queryBuilder.Where("name LIKE ?", searchPattern)
+		queryBuilder = queryBuilder.Where("LOWER(name) LIKE LOWER(?)", searchPattern)
 	}
 
 	if len(combinedIDs) > 0 {

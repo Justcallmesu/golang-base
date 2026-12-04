@@ -41,7 +41,7 @@ func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, conte
 
 	if queryParams.Search != "" {
 		searchPattern := fmt.Sprintf("%%%s%%", queryParams.Search)
-		queryBuilder = queryBuilder.Where("users.username LIKE ? OR roles.name LIKE ?", searchPattern, searchPattern)
+		queryBuilder = queryBuilder.Where("LOWER(users.username)LIKE LOWER(?) OR LOWER(roles.name) LIKE LOWER(?)", searchPattern, searchPattern)
 	}
 
 	if len(combinedIDs) > 0 {
