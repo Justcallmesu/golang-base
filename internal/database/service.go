@@ -1,17 +1,20 @@
 package database
 
 import (
+	"context"
+	"embed"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/url"
+	"path"
 	"time"
 
 	mysqldriver "github.com/go-sql-driver/mysql"
+	"github.com/pressly/goose/v3"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/config"
 )
 
@@ -25,6 +28,24 @@ const (
 var gormConfig = &gorm.Config{
 	TranslateError: true,
 }
+
+// allowedMigrationCommands lists the goose commands this app exposes.
+// "create" and "fix" are left out because they write files, and the
+// migrations are embedded in the binary. "reset" is left out because it
+// runs every Down and wipes the whole schema.
+var allowedMigrationCommands = map[string]bool{
+	"up":        true,
+	"up-by-one": true,
+	"up-to":     true,
+	"down":      true,
+	"down-to":   true,
+	"redo":      true,
+	"status":    true,
+	"version":   true,
+}
+
+//go:embed migrations/postgres/*.sql migrations/mysql/*.sql
+var embedMigrations embed.FS
 
 func InitConnection(databaseConfig *config.DatabaseConfig) (*gorm.DB, error) {
 	databaseType := DatabaseType(databaseConfig.DatabaseType)
@@ -110,21 +131,30 @@ func ConnectPostgres(databaseConfig *config.DatabaseConfig) (*gorm.DB, error) {
 	return database, nil
 }
 
-func Migrations(database *gorm.DB) error {
+func Migrations(ctx context.Context, database *gorm.DB, command string, args ...string) error {
 
-	slog.Warn("Running migrations...")
-
-	migrateError := database.AutoMigrate(
-		&models.Permission{},
-		&models.Role{},
-		&models.User{},
-	)
-
-	if migrateError != nil {
-		return fmt.Errorf("error during migration: %w", migrateError)
+	if !allowedMigrationCommands[command] {
+		return fmt.Errorf("unsupported migration command: %q, allowed: up, up-by-one, up-to, down, down-to, redo, status and version", command)
 	}
 
-	slog.Info("Migrations completed.")
+	slog.Warn("Running migrations...", "command", command, "args", args)
+
+	migrationsDirectory := path.Join("migrations", database.Name())
+	databaseSQL, err := database.DB()
+	if err != nil {
+		return fmt.Errorf("failed to get database instance: %w", err)
+	}
+
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect(database.Name()); err != nil {
+		return fmt.Errorf("failed to set goose dialect: %w", err)
+	}
+
+	if err := goose.RunContext(ctx, command, databaseSQL, migrationsDirectory, args...); err != nil {
+		return fmt.Errorf("failed to run migrations: %w", err)
+	}
+
+	slog.Info("Migrations completed.", "command", command, "args", args)
 
 	return nil
 

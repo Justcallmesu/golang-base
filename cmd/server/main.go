@@ -94,7 +94,7 @@ func run() int {
 
 	// Perform database migration if enabled
 	if configData.SyncOnStart {
-		migrationError := database.Migrations(databaseConnection)
+		migrationError := database.Migrations(context.Background(), databaseConnection, "up")
 		if migrationError != nil {
 			slog.Error("Database migration failed", "error", migrationError)
 			return 1
