@@ -1,3 +1,17 @@
+x-app: &app
+  image: golang-base:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file:
+    - .env
+  environment:
+    - DB_HOST=db
+    - DB_PORT=5432
+    - DB_USER=postgres
+    - DB_PASSWORD=postgres
+    - APP_PORT=8080
+
 services:
   db:
     image: postgres:18
@@ -14,22 +28,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-  api:
-    build: .
-    ports:
-      - "8080:8080"
-    env_file:
-      - .env
-    environment:
-      - DB_HOST=db
-      - DB_PORT=5432
-      - DB_USER=postgres
-      - DB_PASSWORD=postgres
-      - DB_SYNC_ON_START=true
-      - APP_PORT=8080
+
+  migrate:
+    <<: *app
+    command: ["/app/migrations", "up"]
     depends_on:
       db:
         condition: service_healthy
+
+  seed:
+    <<: *app
+    command: ["/app/seeder"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    <<: *app
+    ports:
+      - "8080:8080"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
 
 volumes:
   db_data:
