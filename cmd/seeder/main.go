@@ -60,8 +60,23 @@ func main() {
 		TimeFormat:      time.StampMilli,
 	})
 
-	seeds.PermissionSeeder(database, seedLogger)
-	seeds.RoleSeeder(database, seedLogger)
-	seeds.RolePermissionSeeder(database, seedLogger)
-	seeds.UserSeeder(database, seedLogger, configData)
+	if err := seeds.PermissionSeeder(database, seedLogger); err != nil {
+		slog.Error("Error seeding permissions", "error", err)
+		os.Exit(1)
+	}
+
+	if err := seeds.RoleSeeder(database, seedLogger); err != nil {
+		slog.Error("Error seeding roles", "error", err)
+		os.Exit(1)
+	}
+
+	if err := seeds.RolePermissionSeeder(database, seedLogger); err != nil {
+		slog.Error("Error seeding role permissions", "error", err)
+		os.Exit(1)
+	}
+
+	if err := seeds.UserSeeder(database, seedLogger, configData); err != nil {
+		slog.Error("Error seeding users", "error", err)
+		os.Exit(1)
+	}
 }

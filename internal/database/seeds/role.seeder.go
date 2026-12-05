@@ -16,7 +16,7 @@ var Roles = []*models.Role{
 	},
 }
 
-func RoleSeeder(database *gorm.DB, logger *log.Logger) {
+func RoleSeeder(database *gorm.DB, logger *log.Logger) error {
 	logger.Info("Seeding Roles...")
 
 	transactionError := database.Transaction(func(tx *gorm.DB) error {
@@ -24,21 +24,21 @@ func RoleSeeder(database *gorm.DB, logger *log.Logger) {
 			logger.Warnf("Seeding Role: %s", role.Name)
 
 			if err := tx.Omit("Permissions").Where("name = ?", role.Name).FirstOrCreate(role).Error; err != nil {
-				return fmt.Errorf("error seeding role %s: %v", role.Name, err)
+				return fmt.Errorf("error seeding role %s: %w", role.Name, err)
 			}
 		}
 		return nil
 	})
 
 	if transactionError != nil {
-		logger.Errorf("Error Seeding Roles: %v", transactionError)
-		return
+		return fmt.Errorf("seeding roles: %w", transactionError)
 	}
 
 	logger.Info("Role Seed Finished...")
+	return nil
 }
 
-func RolePermissionSeeder(database *gorm.DB, logger *log.Logger) {
+func RolePermissionSeeder(database *gorm.DB, logger *log.Logger) error {
 	logger.Info("Seeding Role Permissions...")
 
 	transactionError := database.Transaction(func(tx *gorm.DB) error {
@@ -48,21 +48,19 @@ func RolePermissionSeeder(database *gorm.DB, logger *log.Logger) {
 			logger.Debugf("Associating Permissions for Role: %s", role.Name)
 
 			if err := tx.Where("name = ?", role.Name).First(&dbRole).Error; err != nil && err != gorm.ErrRecordNotFound {
-				logger.Errorf("Error Seeding %s Role Permissions: %v", role.Name, err)
-				continue
+				return fmt.Errorf("finding role %s: %w", role.Name, err)
 			}
 
 			for _, permission := range role.Permissions {
 				var dbPermission models.Permission
 
 				if err := tx.Where("code = ?", permission.Code).First(&dbPermission).Error; err != nil {
-					logger.Errorf("Error Finding Permission %s for Role %s: %v", permission.Code, role.Name, err)
-					continue
+					return fmt.Errorf("finding permission %s for role %s: %w", permission.Code, role.Name, err)
 				}
 
 				err := tx.Model(&dbRole).Association("Permissions").Append(&dbPermission)
 				if err != nil {
-					logger.Errorf("Error Associating Permission %s to Role %s: %v", permission.Code, role.Name, err)
+					return fmt.Errorf("associating permission %s with role %s: %w", permission.Code, role.Name, err)
 				}
 			}
 
@@ -73,9 +71,9 @@ func RolePermissionSeeder(database *gorm.DB, logger *log.Logger) {
 	})
 
 	if transactionError != nil {
-		logger.Errorf("Error Seeding Role Permissions: %v", transactionError)
-		return
+		return fmt.Errorf("seeding role permissions: %w", transactionError)
 	}
 
 	logger.Info("Role Permission Seed Finished...")
+	return nil
 }

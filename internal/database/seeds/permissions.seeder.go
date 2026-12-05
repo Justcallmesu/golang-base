@@ -1,6 +1,8 @@
 package seeds
 
 import (
+	"fmt"
+
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -50,7 +52,7 @@ var Permissions = []models.Permission{
 	},
 }
 
-func PermissionSeeder(database *gorm.DB, logger *log.Logger) {
+func PermissionSeeder(database *gorm.DB, logger *log.Logger) error {
 
 	logger.Info("Running Permission Seeders...")
 
@@ -64,10 +66,9 @@ func PermissionSeeder(database *gorm.DB, logger *log.Logger) {
 	})
 
 	if transactionError != nil {
-		logger.Errorf("Error Seeding Permissions: %v", transactionError)
-		return
+		return fmt.Errorf("seeding permissions: %w", transactionError)
 	}
 
 	logger.Info("Permission Seed Finished...")
-
+	return nil
 }

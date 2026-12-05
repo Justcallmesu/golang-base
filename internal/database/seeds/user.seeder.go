@@ -1,6 +1,8 @@
 package seeds
 
 import (
+	"fmt"
+
 	"github.com/charmbracelet/log"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -24,7 +26,7 @@ var Users = []*UserSeederModel{
 	},
 }
 
-func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config) {
+func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config) error {
 
 	logger.Info("Running User Seeders...")
 
@@ -45,12 +47,11 @@ func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config
 			}
 
 			if err := user.SetPassword(user.Password); err != nil {
-				logger.Errorf("Error hashing password for %s: %v", user.Username, err)
-				continue
+				return fmt.Errorf("setting password for user %s: %w", user.Username, err)
 			}
 
 			if err := tx.Model(&models.User{}).Where("username = ?", user.Username).First(&user).Take(&user).Error; err != nil && err != gorm.ErrRecordNotFound {
-				logger.Errorf("Error finding user %s: %v", userSeeder.Username, err.Error())
+				return fmt.Errorf("finding user %s: %w", userSeeder.Username, err)
 			}
 
 			if user.ID.UUID != uuid.Nil {
@@ -59,8 +60,7 @@ func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config
 			} else {
 				logger.Warnf("Creating user %s", userSeeder.Username)
 				if err := tx.Create(&user).Error; err != nil {
-					logger.Errorf("Error creating user %s: %v", userSeeder.Username, err)
-					continue
+					return fmt.Errorf("creating user %s: %w", userSeeder.Username, err)
 				}
 			}
 
@@ -71,13 +71,11 @@ func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config
 
 			var role models.Role
 			if err := tx.Where("name = ?", userSeeder.TargetRole).First(&role).Error; err != nil {
-				logger.Errorf("Error finding role %s: %v", userSeeder.TargetRole, err)
-				continue
+				return fmt.Errorf("finding role %s for user %s: %w", userSeeder.TargetRole, userSeeder.Username, err)
 			}
 
 			if err := tx.Model(&user).Session(&gorm.Session{SkipHooks: true}).Association("Role").Replace(&role); err != nil {
-				logger.Errorf("Error assigning role %s to user %s: %v", userSeeder.TargetRole, userSeeder.Username, err)
-				continue
+				return fmt.Errorf("assigning role %s to user %s: %w", userSeeder.TargetRole, userSeeder.Username, err)
 			}
 		}
 
@@ -85,10 +83,10 @@ func UserSeeder(database *gorm.DB, logger *log.Logger, configData *config.Config
 	})
 
 	if transactionError != nil {
-		logger.Errorf("Error Seeding Users: %v", transactionError)
-		return
+		return fmt.Errorf("seeding users: %w", transactionError)
 	}
 
 	logger.Info("User Seed Finished...")
 
+	return nil
 }
