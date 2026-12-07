@@ -120,6 +120,10 @@ func TestChangePassword(t *testing.T) {
 				t.Errorf("Expected status %d, got %d", testCase.expectedStatus, recorder.Code)
 			}
 
+			if testCase.expectedStatus == http.StatusBadRequest && !strings.Contains(recorder.Body.String(), `"success":false`) {
+				t.Errorf("Expected response body to contain success:false for bad request, got %s", recorder.Body.String())
+			}
+
 			if !testCase.expectCalled {
 				if fake.serviceCalled {
 					t.Errorf("service should not be called when invalid body")
@@ -131,9 +135,6 @@ func TestChangePassword(t *testing.T) {
 				t.Errorf("Expected service to be called with userID %s, got %s", currentUserID, fake.serviceCurrentUserID)
 			}
 
-			if testCase.expectedStatus == http.StatusBadRequest && !strings.Contains(recorder.Body.String(), `"success":false`) {
-				t.Errorf("Expected response body to contain success:false for bad request, got %s", recorder.Body.String())
-			}
 		})
 	}
 }
