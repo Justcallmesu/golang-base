@@ -27,7 +27,7 @@ func NewRepository(database *gorm.DB) *Repository {
 	}
 }
 
-func (repository *Repository) FindAll(queryParams *roledtos.RoleQueryDto, ctx context.Context) (*types.PaginatedResponse[models.Role], error) {
+func (repository *Repository) FindAll(ctx context.Context, queryParams *roledtos.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
 
 	combinedIDs := slices.Concat(queryParams.IncludeIDs, queryParams.ExcludeIDs)
 	queryBuilder := repository.database.WithContext(ctx).Model(&models.Role{})
@@ -62,7 +62,7 @@ func (repository *Repository) FindAll(queryParams *roledtos.RoleQueryDto, ctx co
 	return paginatedResponse, nil
 }
 
-func (repository *Repository) FindByID(roleID types.UUID, ctx context.Context) (*models.Role, error) {
+func (repository *Repository) FindByID(ctx context.Context, roleID types.UUID) (*models.Role, error) {
 	role, fetchError := gorm.G[models.Role](repository.database).Preload("Permissions", nil).Where("ID = ?", roleID).First(ctx)
 
 	if fetchError != nil {
@@ -72,7 +72,7 @@ func (repository *Repository) FindByID(roleID types.UUID, ctx context.Context) (
 	return &role, nil
 }
 
-func (repository *Repository) Create(role *models.Role, ctx context.Context) error {
+func (repository *Repository) Create(ctx context.Context, role *models.Role) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Omit(clause.Associations).Create(&role).Error
 	})
@@ -80,7 +80,7 @@ func (repository *Repository) Create(role *models.Role, ctx context.Context) err
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) Update(role *models.Role, ctx context.Context) error {
+func (repository *Repository) Update(ctx context.Context, role *models.Role) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Omit(clause.Associations).Save(&role).Error
 	})
@@ -88,13 +88,13 @@ func (repository *Repository) Update(role *models.Role, ctx context.Context) err
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) UpdatePermissions(role *models.Role, permissions []models.Permission, ctx context.Context) error {
+func (repository *Repository) UpdatePermissions(ctx context.Context, role *models.Role, permissions []models.Permission) error {
 	return repository.handleDatabaseError(repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Model(role).Association("Permissions").Replace(permissions)
 	}))
 }
 
-func (repository *Repository) Delete(roleID types.UUID, ctx context.Context) error {
+func (repository *Repository) Delete(ctx context.Context, roleID types.UUID) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		result := transaction.Where("ID = ?", roleID).Delete(&models.Role{})
 

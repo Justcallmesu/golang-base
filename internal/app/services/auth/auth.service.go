@@ -30,7 +30,7 @@ func NewService(repository *userrepository.Repository, jwtService *tokenservice.
 }
 
 func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) (*cookiedtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
-	foundUser, loginError := service.userRepository.FindUserByUsername(credentials.Username, ctx)
+	foundUser, loginError := service.userRepository.FindUserByUsername(ctx, credentials.Username)
 
 	if loginError != nil {
 		if apperror.IsKind(loginError, apperror.KindNotFound) {
@@ -71,7 +71,7 @@ func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) 
 
 func (service *Service) ChangePassword(ctx context.Context, passwords *dtos.ChangePassword, userData *types.JWTClaims) error {
 
-	foundUser, findUserError := service.userRepository.FindUserByID(userData.UserID, ctx)
+	foundUser, findUserError := service.userRepository.FindUserByID(ctx, userData.UserID)
 
 	if findUserError != nil {
 		return findUserError
@@ -92,7 +92,7 @@ func (service *Service) ChangePassword(ctx context.Context, passwords *dtos.Chan
 		return setError
 	}
 
-	updateError := service.userRepository.UpdateUserPassword(foundUser, ctx)
+	updateError := service.userRepository.UpdateUserPassword(ctx, foundUser)
 
 	if updateError != nil {
 		return updateError
@@ -109,7 +109,7 @@ func (service *Service) ChangePassword(ctx context.Context, passwords *dtos.Chan
 
 func (service *Service) GetMe(ctx context.Context, userData *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
 
-	user, findUserError := service.userRepository.FindUserByID(userData.UserID, ctx)
+	user, findUserError := service.userRepository.FindUserByID(ctx, userData.UserID)
 
 	if findUserError != nil {
 		return nil, nil, findUserError
@@ -131,7 +131,7 @@ func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) 
 		return nil, apperror.Unauthorized("invalid refresh token")
 	}
 
-	if foundUser, err = service.userRepository.FindUserByID(claims.UserID, ctx); err != nil {
+	if foundUser, err = service.userRepository.FindUserByID(ctx, claims.UserID); err != nil {
 		if apperror.IsKind(err, apperror.KindNotFound) {
 			return nil, apperror.Unauthorized("user no longer exists")
 		}
@@ -162,7 +162,7 @@ func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) 
 }
 
 func (s *Service) HasPermission(ctx context.Context, userID types.UUID, code models.PermissionCodeEnum) (bool, error) {
-	foundUser, err := s.userRepository.FindUserByID(userID, ctx)
+	foundUser, err := s.userRepository.FindUserByID(ctx, userID)
 
 	if err != nil {
 		var appError *apperror.Error

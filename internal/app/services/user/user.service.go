@@ -23,13 +23,13 @@ func NewService(userRepo *userrepository.Repository, roleRepo *rolerepository.Re
 	}
 }
 func (service *Service) GetAllUsers(ctx context.Context, queryParams *userdtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
-	return service.userRepository.FindAll(queryParams, ctx)
+	return service.userRepository.FindAll(ctx, queryParams)
 }
 
 func (service *Service) CreateUser(ctx context.Context, createUserDto *userdtos.CreateUserDto) (*models.User, error) {
 	user := createUserDto.ToModel()
 
-	if err := service.validate(user, ctx); err != nil {
+	if err := service.validate(ctx, user); err != nil {
 		return nil, err
 	}
 
@@ -39,7 +39,7 @@ func (service *Service) CreateUser(ctx context.Context, createUserDto *userdtos.
 		return nil, hashError
 	}
 
-	createError := service.userRepository.CreateUser(user, ctx)
+	createError := service.userRepository.CreateUser(ctx, user)
 
 	if createError != nil {
 		return nil, createError
@@ -49,7 +49,7 @@ func (service *Service) CreateUser(ctx context.Context, createUserDto *userdtos.
 }
 
 func (service *Service) UpdateUser(ctx context.Context, updateUserDto *userdtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
-	user, updateError := service.userRepository.FindUserByID(userID, ctx)
+	user, updateError := service.userRepository.FindUserByID(ctx, userID)
 
 	if updateError != nil {
 		return nil, updateError
@@ -64,7 +64,7 @@ func (service *Service) UpdateUser(ctx context.Context, updateUserDto *userdtos.
 	updateUserDto.ApplyTo(user)
 
 	if updateUserDto.RoleID != nil {
-		if err := service.validate(user, ctx); err != nil {
+		if err := service.validate(ctx, user); err != nil {
 			return nil, err
 		}
 	}
@@ -75,7 +75,7 @@ func (service *Service) UpdateUser(ctx context.Context, updateUserDto *userdtos.
 		}
 	}
 
-	updateError = service.userRepository.UpdateUser(user, ctx)
+	updateError = service.userRepository.UpdateUser(ctx, user)
 
 	if updateError != nil {
 		return nil, updateError
@@ -98,25 +98,25 @@ func (service *Service) DeleteUser(ctx context.Context, userID, currentUserID ty
 		return apperror.BadRequest("cannot delete the user itself")
 	}
 
-	if _, err := service.userRepository.FindUserByID(userID, ctx); err != nil {
+	if _, err := service.userRepository.FindUserByID(ctx, userID); err != nil {
 		return err
 	}
 
-	return service.userRepository.DeleteUser(userID, ctx)
+	return service.userRepository.DeleteUser(ctx, userID)
 }
 
 func (service *Service) GetUserByID(ctx context.Context, userID types.UUID) (*models.User, error) {
-	return service.userRepository.FindUserByID(userID, ctx)
+	return service.userRepository.FindUserByID(ctx, userID)
 
 }
 
-func (service *Service) validate(user *models.User, ctx context.Context) error {
+func (service *Service) validate(ctx context.Context, user *models.User) error {
 	if user.RoleID == nil {
 		return apperror.BadRequest("role is required")
 	}
 
 	// Check if the role exists
-	if _, err := service.roleRepository.FindByID(*user.RoleID, ctx); err != nil {
+	if _, err := service.roleRepository.FindByID(ctx, *user.RoleID); err != nil {
 		if apperror.IsKind(err, apperror.KindNotFound) {
 			return apperror.BadRequest("role does not exist")
 		}

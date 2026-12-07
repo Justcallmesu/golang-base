@@ -34,7 +34,7 @@ func NewRepository(database *gorm.DB) *Repository {
 	}
 }
 
-func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, ctx context.Context) (*types.PaginatedResponse[models.User], error) {
+func (repository *Repository) FindAll(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
 
 	queryBuilder := repository.database.Model(&models.User{}).WithContext(ctx).Preload("Role", nil).Joins("LEFT JOIN roles on roles.Id = users.role_id")
 	combinedIDs := slices.Concat(queryParams.IncludeIDs, queryParams.ExcludeIDs)
@@ -76,7 +76,7 @@ func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, ctx c
 
 }
 
-func (repository *Repository) FindUserByUsername(username string, ctx context.Context) (*models.User, error) {
+func (repository *Repository) FindUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	user, fetchError := gorm.G[models.User](repository.database).Where("Username = ?", username).Preload("Role", nil).Select("*").Preload("Role.Permissions", nil).First(ctx)
 	if fetchError != nil {
 		return nil, repository.handleDatabaseError(fetchError)
@@ -85,7 +85,7 @@ func (repository *Repository) FindUserByUsername(username string, ctx context.Co
 	return &user, nil
 }
 
-func (repository *Repository) FindUserByID(userID types.UUID, ctx context.Context) (*models.User, error) {
+func (repository *Repository) FindUserByID(ctx context.Context, userID types.UUID) (*models.User, error) {
 	user, fetchError := gorm.G[models.User](repository.database).Preload("Role", nil).Preload("Role.Permissions", nil).Where("ID = ?", userID).First(ctx)
 
 	if fetchError != nil {
@@ -95,7 +95,7 @@ func (repository *Repository) FindUserByID(userID types.UUID, ctx context.Contex
 	return &user, nil
 }
 
-func (repository *Repository) CreateUser(user *models.User, ctx context.Context) error {
+func (repository *Repository) CreateUser(ctx context.Context, user *models.User) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Omit(clause.Associations).Save(&user).Error
 	})
@@ -103,7 +103,7 @@ func (repository *Repository) CreateUser(user *models.User, ctx context.Context)
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) UpdateUser(user *models.User, ctx context.Context) error {
+func (repository *Repository) UpdateUser(ctx context.Context, user *models.User) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Omit(clause.Associations).Save(&user).Error
 	})
@@ -111,7 +111,7 @@ func (repository *Repository) UpdateUser(user *models.User, ctx context.Context)
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) UpdateUserPassword(user *models.User, ctx context.Context) error {
+func (repository *Repository) UpdateUserPassword(ctx context.Context, user *models.User) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Save(&user).Error
 	})
@@ -119,7 +119,7 @@ func (repository *Repository) UpdateUserPassword(user *models.User, ctx context.
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) DeleteUser(userID types.UUID, ctx context.Context) error {
+func (repository *Repository) DeleteUser(ctx context.Context, userID types.UUID) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		return transaction.Where("ID = ?", userID).Delete(&models.User{}).Error
 	})

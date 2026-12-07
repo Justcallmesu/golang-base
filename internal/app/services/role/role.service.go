@@ -28,17 +28,17 @@ func NewService(roleRepo *rolerepository.Repository, userRepo *userrepository.Re
 }
 
 func (service *Service) GetAllRoles(ctx context.Context, queryParams *roledtos.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
-	return service.roleRepository.FindAll(queryParams, ctx)
+	return service.roleRepository.FindAll(ctx, queryParams)
 }
 
 func (service *Service) GetRoleByID(ctx context.Context, roleID types.UUID) (*models.Role, error) {
-	return service.roleRepository.FindByID(roleID, ctx)
+	return service.roleRepository.FindByID(ctx, roleID)
 }
 
 func (service *Service) CreateRole(ctx context.Context, roleDto *roledtos.CreateRoleDto) (*models.Role, error) {
 	role := roleDto.ToModel()
 
-	err := service.roleRepository.Create(role, ctx)
+	err := service.roleRepository.Create(ctx, role)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (service *Service) CreateRole(ctx context.Context, roleDto *roledtos.Create
 }
 
 func (service *Service) UpdateRole(ctx context.Context, roleDto *roledtos.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
-	role, err := service.roleRepository.FindByID(roleID, ctx)
+	role, err := service.roleRepository.FindByID(ctx, roleID)
 
 	if err != nil {
 		return nil, err
@@ -55,7 +55,7 @@ func (service *Service) UpdateRole(ctx context.Context, roleDto *roledtos.Update
 
 	roleDto.ApplyTo(role)
 
-	err = service.roleRepository.Update(role, ctx)
+	err = service.roleRepository.Update(ctx, role)
 
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func (service *Service) UpdateRolePermissions(ctx context.Context, roleID, userI
 		return nil, err
 	}
 
-	role, err := service.roleRepository.FindByID(roleID, ctx)
+	role, err := service.roleRepository.FindByID(ctx, roleID)
 
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func (service *Service) UpdateRolePermissions(ctx context.Context, roleID, userI
 		return nil, apperror.BadRequest("one or more permissions not found")
 	}
 
-	err = service.roleRepository.UpdatePermissions(role, permissions, ctx)
+	err = service.roleRepository.UpdatePermissions(ctx, role, permissions)
 
 	if err != nil {
 		return nil, err
@@ -107,11 +107,11 @@ func (service *Service) DeleteRole(ctx context.Context, roleID, userID types.UUI
 		return err
 	}
 
-	return service.roleRepository.Delete(roleID, ctx)
+	return service.roleRepository.Delete(ctx, roleID)
 }
 
 func (service *Service) preventSelfRoleManagement(ctx context.Context, roleID, userID types.UUID, message string) error {
-	currentUser, err := service.userRepository.FindUserByID(userID, ctx)
+	currentUser, err := service.userRepository.FindUserByID(ctx, userID)
 
 	if err != nil {
 		return err
