@@ -36,7 +36,7 @@ func NewRepository(database *gorm.DB) *Repository {
 
 func (repository *Repository) FindAll(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
 
-	queryBuilder := repository.database.Model(&models.User{}).WithContext(ctx).Preload("Role", nil).Joins("LEFT JOIN roles on roles.Id = users.role_id")
+	queryBuilder := repository.database.Model(&models.User{}).WithContext(ctx).Preload("Role", nil).Joins("LEFT JOIN roles on roles.id = users.role_id")
 	combinedIDs := slices.Concat(queryParams.IncludeIDs, queryParams.ExcludeIDs)
 
 	if queryParams.Search != "" {
