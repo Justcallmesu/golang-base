@@ -29,8 +29,8 @@ func NewService(repository *user_repository.Repository, jwtService *token_servic
 	}
 }
 
-func (service *Service) Login(context context.Context, credentials *dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
-	foundUser, loginError := service.userRepository.FindUserByUsername(credentials.Username, context)
+func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
+	foundUser, loginError := service.userRepository.FindUserByUsername(credentials.Username, ctx)
 
 	if loginError != nil {
 		if apperror.IsKind(loginError, apperror.KindNotFound) {
@@ -69,9 +69,9 @@ func (service *Service) Login(context context.Context, credentials *dtos.LoginUs
 	}, foundUser, navigationMenu, nil
 }
 
-func (service *Service) ChangePassword(context context.Context, passwords *dtos.ChangePassword, userData *types.JWTClaims) error {
+func (service *Service) ChangePassword(ctx context.Context, passwords *dtos.ChangePassword, userData *types.JWTClaims) error {
 
-	foundUser, findUserError := service.userRepository.FindUserByID(userData.UserID, context)
+	foundUser, findUserError := service.userRepository.FindUserByID(userData.UserID, ctx)
 
 	if findUserError != nil {
 		return findUserError
@@ -92,13 +92,13 @@ func (service *Service) ChangePassword(context context.Context, passwords *dtos.
 		return setError
 	}
 
-	updateError := service.userRepository.UpdateUserPassword(foundUser, context)
+	updateError := service.userRepository.UpdateUserPassword(foundUser, ctx)
 
 	if updateError != nil {
 		return updateError
 	}
 
-	incrementTokenError := service.userRepository.IncrementTokenVersion(context, foundUser.ID)
+	incrementTokenError := service.userRepository.IncrementTokenVersion(ctx, foundUser.ID)
 
 	if incrementTokenError != nil {
 		return incrementTokenError
@@ -107,9 +107,9 @@ func (service *Service) ChangePassword(context context.Context, passwords *dtos.
 	return nil
 }
 
-func (service *Service) GetMe(context context.Context, userData *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
+func (service *Service) GetMe(ctx context.Context, userData *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
 
-	user, findUserError := service.userRepository.FindUserByID(userData.UserID, context)
+	user, findUserError := service.userRepository.FindUserByID(userData.UserID, ctx)
 
 	if findUserError != nil {
 		return nil, nil, findUserError
@@ -120,7 +120,7 @@ func (service *Service) GetMe(context context.Context, userData *types.JWTClaims
 	return user, navigationMenu, nil
 }
 
-func (service *Service) RefreshTokens(context context.Context, refreshToken string) (*cookie_dtos.TokenCookie, error) {
+func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) (*cookie_dtos.TokenCookie, error) {
 	var claims *types.JWTClaims
 	var claimsError, err error
 	var foundUser *models.User
@@ -131,7 +131,7 @@ func (service *Service) RefreshTokens(context context.Context, refreshToken stri
 		return nil, apperror.Unauthorized("invalid refresh token")
 	}
 
-	if foundUser, err = service.userRepository.FindUserByID(claims.UserID, context); err != nil {
+	if foundUser, err = service.userRepository.FindUserByID(claims.UserID, ctx); err != nil {
 		if apperror.IsKind(err, apperror.KindNotFound) {
 			return nil, apperror.Unauthorized("user no longer exists")
 		}

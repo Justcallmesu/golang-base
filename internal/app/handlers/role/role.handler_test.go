@@ -26,36 +26,36 @@ type fakeRoleService struct {
 	serviceError         error
 }
 
-func (fake *fakeRoleService) GetAllRoles(context context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
+func (fake *fakeRoleService) GetAllRoles(ctx context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
 	return nil, nil
 }
 
-func (fake *fakeRoleService) GetRoleByID(context context.Context, roleID types.UUID) (*models.Role, error) {
+func (fake *fakeRoleService) GetRoleByID(ctx context.Context, roleID types.UUID) (*models.Role, error) {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
 
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) CreateRole(context context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error) {
+func (fake *fakeRoleService) CreateRole(ctx context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error) {
 	fake.serviceCalled = true
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) UpdateRole(context context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
+func (fake *fakeRoleService) UpdateRole(ctx context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) UpdateRolePermissions(context context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error) {
+func (fake *fakeRoleService) UpdateRolePermissions(ctx context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error) {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
 	fake.serviceCurrentRoleID = currentUserID
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) DeleteRole(context context.Context, roleID, currentUserID types.UUID) error {
+func (fake *fakeRoleService) DeleteRole(ctx context.Context, roleID, currentUserID types.UUID) error {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
 	fake.serviceCurrentRoleID = currentUserID

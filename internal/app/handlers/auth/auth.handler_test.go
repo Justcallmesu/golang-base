@@ -31,36 +31,36 @@ type fakeCookieService struct {
 	generatedTokens *cookie_dtos.TokenCookie
 }
 
-func (f *fakeAuthService) ChangePassword(context context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error {
+func (f *fakeAuthService) ChangePassword(ctx context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error {
 	f.serviceCalled = true
 	f.serviceCurrentUserID = jwtClaims.UserID
 	return f.serviceError
 }
 
-func (f *fakeAuthService) Login(context context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
+func (f *fakeAuthService) Login(ctx context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
 	f.serviceCalled = true
 	return f.tokensToReturn, f.serviceUser, nil, f.serviceError
 }
 
-func (f *fakeAuthService) GetMe(context context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
+func (f *fakeAuthService) GetMe(ctx context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
 	f.serviceCalled = true
 	f.serviceCurrentUserID = jwtClaims.UserID
 	return f.serviceUser, nil, f.serviceError
 }
 
-func (f *fakeAuthService) Logout(context context.Context, userID types.UUID) error {
+func (f *fakeAuthService) Logout(ctx context.Context, userID types.UUID) error {
 	f.serviceCalled = true
 	f.serviceCurrentUserID = userID
 	return f.serviceError
 }
 
 // Implement the cookieService interface for the fakeCookieService
-func (f *fakeCookieService) GenerateTokenCookies(context *gin.Context, tokens *cookie_dtos.TokenCookie) {
+func (f *fakeCookieService) GenerateTokenCookies(c *gin.Context, tokens *cookie_dtos.TokenCookie) {
 	f.generateCalled = true
 	f.generatedTokens = tokens
 }
 
-func (f *fakeCookieService) ResetTokenCookies(context *gin.Context) {
+func (f *fakeCookieService) ResetTokenCookies(c *gin.Context) {
 	f.resetCalled = true
 }
 
@@ -102,11 +102,11 @@ func TestChangePassword(t *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(context *gin.Context) {
+			router.Use(func(c *gin.Context) {
 				if testCase.setClaims {
-					context.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
+					c.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
 				}
-				context.Next()
+				c.Next()
 			})
 			router.PATCH("/change-password", handler.ChangePassword)
 
@@ -241,11 +241,11 @@ func TestMe(t *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(context *gin.Context) {
+			router.Use(func(c *gin.Context) {
 				if testCase.setClaims {
-					context.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
+					c.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
 				}
-				context.Next()
+				c.Next()
 			})
 			router.GET("/me", handler.Me)
 
@@ -303,11 +303,11 @@ func TestLogout(t *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(context *gin.Context) {
+			router.Use(func(c *gin.Context) {
 				if testCase.setClaims {
-					context.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
+					c.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
 				}
-				context.Next()
+				c.Next()
 			})
 			router.POST("/logout", handler.Logout)
 

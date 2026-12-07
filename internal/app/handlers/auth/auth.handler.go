@@ -19,15 +19,15 @@ import (
 )
 
 type authService interface {
-	Login(context context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error)
-	GetMe(context context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error)
-	ChangePassword(context context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error
-	Logout(context context.Context, userID types.UUID) error
+	Login(ctx context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error)
+	GetMe(ctx context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error)
+	ChangePassword(ctx context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error
+	Logout(ctx context.Context, userID types.UUID) error
 }
 
 type cookieService interface {
-	GenerateTokenCookies(context *gin.Context, tokens *cookie_dtos.TokenCookie)
-	ResetTokenCookies(context *gin.Context)
+	GenerateTokenCookies(c *gin.Context, tokens *cookie_dtos.TokenCookie)
+	ResetTokenCookies(c *gin.Context)
 }
 
 var _ authService = (*auth_service.Service)(nil)
@@ -45,98 +45,98 @@ func NewAuthHandler(authService authService, cookieService cookieService) *AuthH
 	}
 }
 
-func (handler *AuthHandler) Login(context *gin.Context) {
+func (handler *AuthHandler) Login(c *gin.Context) {
 	var credentials = auth_dtos.LoginUser{}
 
-	if bindError := context.ShouldBindJSON(&credentials); bindError != nil {
-		context.Error(request.BindError(bindError))
+	if bindError := c.ShouldBindJSON(&credentials); bindError != nil {
+		c.Error(request.BindError(bindError))
 		return
 	}
 
-	tokens, userData, navigationMenu, loginError := handler.service.Login(context.Request.Context(), &credentials)
+	tokens, userData, navigationMenu, loginError := handler.service.Login(c.Request.Context(), &credentials)
 
 	if loginError != nil {
-		context.Error(loginError)
+		c.Error(loginError)
 		if apperror.IsKind(loginError, apperror.KindUnauthorized) {
-			slog.Warn("login failed", "username", credentials.Username, "ip", context.ClientIP(), "request_id", context.GetString(utils.RequestIDKey))
+			slog.Warn("login failed", "username", credentials.Username, "ip", c.ClientIP(), "request_id", c.GetString(utils.RequestIDKey))
 		}
 		return
 	}
-	handler.cookieService.GenerateTokenCookies(context, tokens)
+	handler.cookieService.GenerateTokenCookies(c, tokens)
 
-	context.JSON(http.StatusCreated, response.NewResponse("Login Success", true, auth_dtos.SessionResponse{
+	c.JSON(http.StatusCreated, response.NewResponse("Login Success", true, auth_dtos.SessionResponse{
 		User:           userData,
 		NavigationMenu: navigationMenu,
 	}))
 }
 
-func (handler *AuthHandler) Me(context *gin.Context) {
+func (handler *AuthHandler) Me(c *gin.Context) {
 
-	jwtClaims, getError := utils.GetUserData(context)
+	jwtClaims, getError := utils.GetUserData(c)
 
 	if getError != nil {
-		context.Error(getError)
+		c.Error(getError)
 		return
 	}
 
-	userData, navigationMenu, getError := handler.service.GetMe(context.Request.Context(), jwtClaims)
+	userData, navigationMenu, getError := handler.service.GetMe(c.Request.Context(), jwtClaims)
 
 	if getError != nil {
-		context.Error(getError)
+		c.Error(getError)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("User fetched successfully", true, auth_dtos.SessionResponse{
+	c.JSON(http.StatusOK, response.NewResponse("User fetched successfully", true, auth_dtos.SessionResponse{
 		User:           userData,
 		NavigationMenu: navigationMenu,
 	}))
 
 }
 
-func (handler *AuthHandler) ChangePassword(context *gin.Context) {
-	userData, getError := utils.GetUserData(context)
+func (handler *AuthHandler) ChangePassword(c *gin.Context) {
+	userData, getError := utils.GetUserData(c)
 
 	if getError != nil {
-		context.Error(getError)
+		c.Error(getError)
 		return
 	}
 
 	var changePasswordDto auth_dtos.ChangePassword
 
-	bindingError := context.ShouldBindJSON(&changePasswordDto)
+	bindingError := c.ShouldBindJSON(&changePasswordDto)
 
 	if bindingError != nil {
-		context.Error(request.BindError(bindingError))
+		c.Error(request.BindError(bindingError))
 		return
 	}
 
-	updatePasswordError := handler.service.ChangePassword(context.Request.Context(), &changePasswordDto, userData)
+	updatePasswordError := handler.service.ChangePassword(c.Request.Context(), &changePasswordDto, userData)
 
 	if updatePasswordError != nil {
-		context.Error(updatePasswordError)
+		c.Error(updatePasswordError)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Password Changed Successfully", true, nil))
+	c.JSON(http.StatusOK, response.NewResponse("Password Changed Successfully", true, nil))
 }
 
-func (handler *AuthHandler) Logout(context *gin.Context) {
+func (handler *AuthHandler) Logout(c *gin.Context) {
 
-	userData, getError := utils.GetUserData(context)
+	userData, getError := utils.GetUserData(c)
 
 	if getError != nil {
-		context.Error(getError)
+		c.Error(getError)
 		return
 	}
 
-	incrementTokenVersionError := handler.service.Logout(context.Request.Context(), userData.UserID)
+	incrementTokenVersionError := handler.service.Logout(c.Request.Context(), userData.UserID)
 
 	if incrementTokenVersionError != nil {
-		context.Error(incrementTokenVersionError)
+		c.Error(incrementTokenVersionError)
 		return
 	}
 
-	handler.cookieService.ResetTokenCookies(context)
+	handler.cookieService.ResetTokenCookies(c)
 
-	context.JSON(http.StatusAccepted, response.NewResponse("Logout Success", true, nil))
+	c.JSON(http.StatusAccepted, response.NewResponse("Logout Success", true, nil))
 }

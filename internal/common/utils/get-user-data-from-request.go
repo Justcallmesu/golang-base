@@ -8,8 +8,8 @@ import (
 	"justcallmesu.com/golang-base/internal/common/types"
 )
 
-func GetUserData(context *gin.Context) (*types.JWTClaims, error) {
-	claims, isExist := context.Get(UserDataKey)
+func GetUserData(c *gin.Context) (*types.JWTClaims, error) {
+	claims, isExist := c.Get(UserDataKey)
 
 	if !isExist || claims == nil {
 		return nil, apperror.Internal(errors.New("user claims missing, is the auth middleware applied?"))

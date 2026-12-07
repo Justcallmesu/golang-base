@@ -22,14 +22,14 @@ func NewService(userRepo *user_repository.Repository, roleRepo *role_repository.
 		roleRepository: roleRepo,
 	}
 }
-func (service *Service) GetAllUsers(context context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
-	return service.userRepository.FindAll(queryParams, context)
+func (service *Service) GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
+	return service.userRepository.FindAll(queryParams, ctx)
 }
 
-func (service *Service) CreateUser(context context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
+func (service *Service) CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
 	user := createUserDto.ToModel()
 
-	if err := service.validate(user, context); err != nil {
+	if err := service.validate(user, ctx); err != nil {
 		return nil, err
 	}
 
@@ -39,7 +39,7 @@ func (service *Service) CreateUser(context context.Context, createUserDto *user_
 		return nil, hashError
 	}
 
-	createError := service.userRepository.CreateUser(user, context)
+	createError := service.userRepository.CreateUser(user, ctx)
 
 	if createError != nil {
 		return nil, createError
@@ -48,8 +48,8 @@ func (service *Service) CreateUser(context context.Context, createUserDto *user_
 	return user, nil
 }
 
-func (service *Service) UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
-	user, updateError := service.userRepository.FindUserByID(userID, context)
+func (service *Service) UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
+	user, updateError := service.userRepository.FindUserByID(userID, ctx)
 
 	if updateError != nil {
 		return nil, updateError
@@ -64,7 +64,7 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 	updateUserDto.ApplyTo(user)
 
 	if updateUserDto.RoleId != nil {
-		if err := service.validate(user, context); err != nil {
+		if err := service.validate(user, ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -75,7 +75,7 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 		}
 	}
 
-	updateError = service.userRepository.UpdateUser(user, context)
+	updateError = service.userRepository.UpdateUser(user, ctx)
 
 	if updateError != nil {
 		return nil, updateError
@@ -83,7 +83,7 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 
 	// After updating the user, if the password was changed, we need to increment the token version to invalidate existing tokens.
 	if updateUserDto.Password != nil {
-		incrementError := service.userRepository.IncrementTokenVersion(context, user.ID)
+		incrementError := service.userRepository.IncrementTokenVersion(ctx, user.ID)
 
 		if incrementError != nil {
 			return nil, incrementError
@@ -93,30 +93,30 @@ func (service *Service) UpdateUser(context context.Context, updateUserDto *user_
 	return user, nil
 }
 
-func (service *Service) DeleteUser(context context.Context, userID, currentUserID types.UUID) error {
+func (service *Service) DeleteUser(ctx context.Context, userID, currentUserID types.UUID) error {
 	if userID == currentUserID {
 		return apperror.BadRequest("cannot delete the user itself")
 	}
 
-	if _, err := service.userRepository.FindUserByID(userID, context); err != nil {
+	if _, err := service.userRepository.FindUserByID(userID, ctx); err != nil {
 		return err
 	}
 
-	return service.userRepository.DeleteUser(userID, context)
+	return service.userRepository.DeleteUser(userID, ctx)
 }
 
-func (service *Service) GetUserByID(context context.Context, userID types.UUID) (*models.User, error) {
-	return service.userRepository.FindUserByID(userID, context)
+func (service *Service) GetUserByID(ctx context.Context, userID types.UUID) (*models.User, error) {
+	return service.userRepository.FindUserByID(userID, ctx)
 
 }
 
-func (service *Service) validate(user *models.User, context context.Context) error {
+func (service *Service) validate(user *models.User, ctx context.Context) error {
 	if user.RoleId == nil {
 		return apperror.BadRequest("role is required")
 	}
 
 	// Check if the role exists
-	if _, err := service.roleRepository.FindByID(*user.RoleId, context); err != nil {
+	if _, err := service.roleRepository.FindByID(*user.RoleId, ctx); err != nil {
 		if apperror.IsKind(err, apperror.KindNotFound) {
 			return apperror.BadRequest("role does not exist")
 		}

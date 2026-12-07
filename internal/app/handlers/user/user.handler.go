@@ -15,11 +15,11 @@ import (
 )
 
 type userService interface {
-	GetAllUsers(context context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error)
-	CreateUser(context context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error)
-	UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error)
-	DeleteUser(context context.Context, userID, currentUserID types.UUID) error
-	GetUserByID(context context.Context, userID types.UUID) (*models.User, error)
+	GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error)
+	CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error)
+	UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error)
+	DeleteUser(ctx context.Context, userID, currentUserID types.UUID) error
+	GetUserByID(ctx context.Context, userID types.UUID) (*models.User, error)
 }
 
 // This line ensures that the Service struct implements the userService interface. If it doesn't, the code will not compile, providing a compile-time check for interface compliance.
@@ -35,119 +35,119 @@ func NewHandler(userService userService) *Handler {
 	}
 }
 
-func (handler *Handler) FindAllUsers(context *gin.Context) {
+func (handler *Handler) FindAllUsers(c *gin.Context) {
 	var queryParams = user_dtos.UserQueryDto{
 		PaginationQueryParams: types.NewPaginationQueryParams(),
 	}
 
-	if err := context.ShouldBindQuery(&queryParams); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindQuery(&queryParams); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
 	if err := queryParams.ValidateIDFilters(); err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	paginatedResponse, err := handler.userService.GetAllUsers(context.Request.Context(), &queryParams)
+	paginatedResponse, err := handler.userService.GetAllUsers(c.Request.Context(), &queryParams)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Users retrieved successfully", true, paginatedResponse))
+	c.JSON(http.StatusOK, response.NewResponse("Users retrieved successfully", true, paginatedResponse))
 }
 
-func (handler *Handler) GetUserById(context *gin.Context) {
-	userId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) GetUserById(c *gin.Context) {
+	userId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 
-	user, err := handler.userService.GetUserByID(context.Request.Context(), userId)
+	user, err := handler.userService.GetUserByID(c.Request.Context(), userId)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("User retrieved successfully", true, user))
+	c.JSON(http.StatusOK, response.NewResponse("User retrieved successfully", true, user))
 }
 
-func (handler *Handler) CreateUser(context *gin.Context) {
+func (handler *Handler) CreateUser(c *gin.Context) {
 	var createUserDto user_dtos.CreateUserDto
 
-	if err := context.ShouldBindJSON(&createUserDto); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindJSON(&createUserDto); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
-	user, err := handler.userService.CreateUser(context.Request.Context(), &createUserDto)
+	user, err := handler.userService.CreateUser(c.Request.Context(), &createUserDto)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusCreated, response.NewResponse("User created successfully", true, user))
+	c.JSON(http.StatusCreated, response.NewResponse("User created successfully", true, user))
 }
 
-func (handler *Handler) UpdateUser(context *gin.Context) {
-	userId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) UpdateUser(c *gin.Context) {
+	userId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 	var updateUserDto user_dtos.UpdateUserDto
 
-	if err := context.ShouldBindJSON(&updateUserDto); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindJSON(&updateUserDto); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
-	currentUser, err := utils.GetUserData(context)
+	currentUser, err := utils.GetUserData(c)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	user, err := handler.userService.UpdateUser(context.Request.Context(), &updateUserDto, userId, currentUser.UserID)
+	user, err := handler.userService.UpdateUser(c.Request.Context(), &updateUserDto, userId, currentUser.UserID)
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("User updated successfully", true, user))
+	c.JSON(http.StatusOK, response.NewResponse("User updated successfully", true, user))
 
 }
 
-func (handler *Handler) DeleteUser(context *gin.Context) {
-	userId, err := request.ParamUUID(context, "id")
+func (handler *Handler) DeleteUser(c *gin.Context) {
+	userId, err := request.ParamUUID(c, "id")
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	currentUser, err := utils.GetUserData(context)
+	currentUser, err := utils.GetUserData(c)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	err = handler.userService.DeleteUser(context.Request.Context(), userId, currentUser.UserID)
+	err = handler.userService.DeleteUser(c.Request.Context(), userId, currentUser.UserID)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("User deleted successfully", true, nil))
+	c.JSON(http.StatusOK, response.NewResponse("User deleted successfully", true, nil))
 }

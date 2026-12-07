@@ -28,66 +28,66 @@ func NewAuthMiddleware(authService *auth_service.Service, jwtService *token_serv
 }
 
 func (middleware *AuthMiddleware) EnsureSessionIsValid() gin.HandlerFunc {
-	return func(context *gin.Context) {
+	return func(c *gin.Context) {
 
-		if access, err := middleware.CookieService.AccessTokenCookie(context); err == nil {
+		if access, err := middleware.CookieService.AccessTokenCookie(c); err == nil {
 			if claims, err := middleware.JWTService.ParseToken(access, types.AccessTokenType); err == nil {
-				context.Set(utils.UserDataKey, claims)
-				context.Next()
+				c.Set(utils.UserDataKey, claims)
+				c.Next()
 				return
 			}
 		}
 
-		refreshToken, err := middleware.CookieService.RefreshTokenCookie(context)
+		refreshToken, err := middleware.CookieService.RefreshTokenCookie(c)
 
 		if err != nil || refreshToken == "" {
-			middleware.CookieService.ResetTokenCookies(context)
-			middleware.unauthorized(context, "")
+			middleware.CookieService.ResetTokenCookies(c)
+			middleware.unauthorized(c, "")
 			return
 		}
 
-		rotatedTokens, err := middleware.AuthService.RefreshTokens(context.Request.Context(), refreshToken)
+		rotatedTokens, err := middleware.AuthService.RefreshTokens(c.Request.Context(), refreshToken)
 
 		if err != nil {
 			if apperror.IsKind(err, apperror.KindUnauthorized) {
-				middleware.CookieService.ResetTokenCookies(context)
-				middleware.unauthorized(context, "")
+				middleware.CookieService.ResetTokenCookies(c)
+				middleware.unauthorized(c, "")
 				return
 			}
-			context.Error(err)
-			context.Abort()
+			c.Error(err)
+			c.Abort()
 			return
 		}
 
-		middleware.CookieService.GenerateTokenCookies(context, rotatedTokens)
+		middleware.CookieService.GenerateTokenCookies(c, rotatedTokens)
 		claims, err := middleware.JWTService.ParseToken(rotatedTokens.AccessToken, types.AccessTokenType)
 
 		if err != nil {
-			middleware.CookieService.ResetTokenCookies(context)
-			middleware.unauthorized(context, "")
+			middleware.CookieService.ResetTokenCookies(c)
+			middleware.unauthorized(c, "")
 			return
 		}
 
-		context.Set(utils.UserDataKey, claims)
+		c.Set(utils.UserDataKey, claims)
 
-		context.Next()
+		c.Next()
 	}
 }
 
 func (middleware *AuthMiddleware) RequirePermission(code models.PermissionCodeEnum) gin.HandlerFunc {
-	return func(context *gin.Context) {
-		parsedClaims, err := utils.GetUserData(context)
+	return func(c *gin.Context) {
+		parsedClaims, err := utils.GetUserData(c)
 
 		if err != nil {
-			middleware.unauthorized(context, "")
+			middleware.unauthorized(c, "")
 			return
 		}
 
-		hasPermission, err := middleware.AuthService.HasPermission(context.Request.Context(), parsedClaims.UserID, code)
+		hasPermission, err := middleware.AuthService.HasPermission(c.Request.Context(), parsedClaims.UserID, code)
 
 		if err != nil {
-			context.Error(err)
-			context.Abort()
+			c.Error(err)
+			c.Abort()
 			return
 		}
 
@@ -96,22 +96,22 @@ func (middleware *AuthMiddleware) RequirePermission(code models.PermissionCodeEn
 				"user_id", parsedClaims.UserID,
 				"username", parsedClaims.Username,
 				"code", code,
-				"request_path", context.Request.URL.Path,
-				"request_method", context.Request.Method,
-				"ip_address", context.ClientIP(),
+				"request_path", c.Request.URL.Path,
+				"request_method", c.Request.Method,
+				"ip_address", c.ClientIP(),
 			)
 
-			context.Error(apperror.Forbidden("You do not have permission to perform this action"))
-			context.Abort()
+			c.Error(apperror.Forbidden("You do not have permission to perform this action"))
+			c.Abort()
 
 			return
 		}
 
-		context.Next()
+		c.Next()
 	}
 }
 
-func (middleware *AuthMiddleware) unauthorized(context *gin.Context, message string) {
-	context.Error(apperror.Unauthorized(utils.GetDefaultValue(message, "unauthorized access")))
-	context.Abort()
+func (middleware *AuthMiddleware) unauthorized(c *gin.Context, message string) {
+	c.Error(apperror.Unauthorized(utils.GetDefaultValue(message, "unauthorized access")))
+	c.Abort()
 }

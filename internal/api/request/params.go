@@ -9,8 +9,8 @@ import (
 	"justcallmesu.com/golang-base/internal/common/types"
 )
 
-func ParamUUID(context *gin.Context, name string) (types.UUID, error) {
-	id, err := types.ParseUUID(context.Param(name))
+func ParamUUID(c *gin.Context, name string) (types.UUID, error) {
+	id, err := types.ParseUUID(c.Param(name))
 	if err != nil || id.UUID == uuid.Nil {
 		return types.UUID{}, apperror.BadRequest(fmt.Sprintf("%s must be a valid UUID", name))
 	}

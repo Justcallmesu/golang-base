@@ -25,11 +25,11 @@ type fakeUserService struct {
 	serviceError         error
 }
 
-func (*fakeUserService) GetAllUsers(context context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
+func (*fakeUserService) GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
 	return nil, nil
 }
 
-func (fake *fakeUserService) CreateUser(context context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
+func (fake *fakeUserService) CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
 	fake.serviceCalled = true
 
 	return &models.User{
@@ -37,21 +37,21 @@ func (fake *fakeUserService) CreateUser(context context.Context, createUserDto *
 	}, fake.serviceError
 }
 
-func (fake *fakeUserService) UpdateUser(context context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
+func (fake *fakeUserService) UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
 	fake.serviceCalled = true
 	fake.serviceUserID = userID
 	fake.serviceCurrentUserID = currentUserID
 	return fake.serviceUser, fake.serviceError
 }
 
-func (fake *fakeUserService) DeleteUser(context context.Context, userID, currentUserID types.UUID) error {
+func (fake *fakeUserService) DeleteUser(ctx context.Context, userID, currentUserID types.UUID) error {
 	fake.serviceCalled = true
 	fake.serviceUserID = userID
 	fake.serviceCurrentUserID = currentUserID
 	return fake.serviceError
 }
 
-func (fake *fakeUserService) GetUserByID(context context.Context, userID types.UUID) (*models.User, error) {
+func (fake *fakeUserService) GetUserByID(ctx context.Context, userID types.UUID) (*models.User, error) {
 	fake.serviceCalled = true
 	fake.serviceUserID = userID
 	return fake.serviceUser, fake.serviceError
@@ -92,9 +92,9 @@ func TestDeleteUser(test *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(context *gin.Context) {
-				context.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
-				context.Next()
+			router.Use(func(c *gin.Context) {
+				c.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
+				c.Next()
 			})
 			router.DELETE("/users/:id", handler.DeleteUser)
 
@@ -216,9 +216,9 @@ func TestUpdateUser(test *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.Use(func(context *gin.Context) {
-				context.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
-				context.Next()
+			router.Use(func(c *gin.Context) {
+				c.Set(utils.UserDataKey, &types.JWTClaims{UserID: currentUserID})
+				c.Next()
 			})
 			router.PATCH("/users/:id", handler.UpdateUser)
 

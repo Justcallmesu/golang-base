@@ -18,13 +18,13 @@ func NewHandler(permissionService *permission_service.Service) *Handler {
 	}
 }
 
-func (handler *Handler) GetPermissions(context *gin.Context) {
-	permissions, err := handler.permissionService.GetPermissions(context.Request.Context())
+func (handler *Handler) GetPermissions(c *gin.Context) {
+	permissions, err := handler.permissionService.GetPermissions(c.Request.Context())
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Permissions successfully retrieved", true, permissions))
+	c.JSON(http.StatusOK, response.NewResponse("Permissions successfully retrieved", true, permissions))
 }

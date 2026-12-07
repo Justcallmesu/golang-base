@@ -15,12 +15,12 @@ import (
 )
 
 type roleService interface {
-	GetAllRoles(context context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error)
-	GetRoleByID(context context.Context, roleID types.UUID) (*models.Role, error)
-	CreateRole(context context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error)
-	UpdateRole(context context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error)
-	UpdateRolePermissions(context context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error)
-	DeleteRole(context context.Context, roleID, currentUserID types.UUID) error
+	GetAllRoles(ctx context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error)
+	GetRoleByID(ctx context.Context, roleID types.UUID) (*models.Role, error)
+	CreateRole(ctx context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error)
+	UpdateRole(ctx context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error)
+	UpdateRolePermissions(ctx context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error)
+	DeleteRole(ctx context.Context, roleID, currentUserID types.UUID) error
 }
 
 var _ roleService = (*role_service.Service)(nil)
@@ -35,145 +35,145 @@ func NewHandler(roleService roleService) *Handler {
 	}
 }
 
-func (handler *Handler) FindAllRoles(context *gin.Context) {
+func (handler *Handler) FindAllRoles(c *gin.Context) {
 	var queryParams = role_dto.RoleQueryDto{
 		PaginationQueryParams: types.NewPaginationQueryParams(),
 	}
 
-	if err := context.ShouldBindQuery(&queryParams); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindQuery(&queryParams); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
 	if err := queryParams.ValidateIDFilters(); err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	paginatedResponse, err := handler.roleService.GetAllRoles(context.Request.Context(), &queryParams)
+	paginatedResponse, err := handler.roleService.GetAllRoles(c.Request.Context(), &queryParams)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Roles retrieved successfully", true, paginatedResponse))
+	c.JSON(http.StatusOK, response.NewResponse("Roles retrieved successfully", true, paginatedResponse))
 }
 
-func (handler *Handler) GetRoleById(context *gin.Context) {
-	roleId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) GetRoleById(c *gin.Context) {
+	roleId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 
-	role, err := handler.roleService.GetRoleByID(context.Request.Context(), roleId)
+	role, err := handler.roleService.GetRoleByID(c.Request.Context(), roleId)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Role retrieved successfully", true, role))
+	c.JSON(http.StatusOK, response.NewResponse("Role retrieved successfully", true, role))
 }
 
-func (handler *Handler) CreateRole(context *gin.Context) {
+func (handler *Handler) CreateRole(c *gin.Context) {
 	var createRoleDto role_dto.CreateRoleDto
 
-	if err := context.ShouldBindJSON(&createRoleDto); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindJSON(&createRoleDto); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
-	role, err := handler.roleService.CreateRole(context.Request.Context(), &createRoleDto)
+	role, err := handler.roleService.CreateRole(c.Request.Context(), &createRoleDto)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusCreated, response.NewResponse("Role created successfully", true, role))
+	c.JSON(http.StatusCreated, response.NewResponse("Role created successfully", true, role))
 }
 
-func (handler *Handler) UpdateRole(context *gin.Context) {
-	roleId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) UpdateRole(c *gin.Context) {
+	roleId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 
 	var updateRoleDto role_dto.UpdateRoleDto
 
-	if err := context.ShouldBindJSON(&updateRoleDto); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindJSON(&updateRoleDto); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
-	role, err := handler.roleService.UpdateRole(context.Request.Context(), &updateRoleDto, roleId)
+	role, err := handler.roleService.UpdateRole(c.Request.Context(), &updateRoleDto, roleId)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Role updated successfully", true, role))
+	c.JSON(http.StatusOK, response.NewResponse("Role updated successfully", true, role))
 }
 
-func (handler *Handler) UpdateRolePermissions(context *gin.Context) {
-	roleId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) UpdateRolePermissions(c *gin.Context) {
+	roleId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 
 	var updateRolePermissionsDto role_dto.UpdateRolePermissionsDto
 
-	if err := context.ShouldBindJSON(&updateRolePermissionsDto); err != nil {
-		context.Error(request.BindError(err))
+	if err := c.ShouldBindJSON(&updateRolePermissionsDto); err != nil {
+		c.Error(request.BindError(err))
 		return
 	}
 
-	userData, err := utils.GetUserData(context)
+	userData, err := utils.GetUserData(c)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	role, err := handler.roleService.UpdateRolePermissions(context.Request.Context(), roleId, userData.UserID, updateRolePermissionsDto.PermissionIDs)
+	role, err := handler.roleService.UpdateRolePermissions(c.Request.Context(), roleId, userData.UserID, updateRolePermissionsDto.PermissionIDs)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Role permissions updated successfully", true, role))
+	c.JSON(http.StatusOK, response.NewResponse("Role permissions updated successfully", true, role))
 }
 
-func (handler *Handler) DeleteRole(context *gin.Context) {
-	roleId, parseError := request.ParamUUID(context, "id")
+func (handler *Handler) DeleteRole(c *gin.Context) {
+	roleId, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
-		context.Error(parseError)
+		c.Error(parseError)
 		return
 	}
 
-	userData, err := utils.GetUserData(context)
+	userData, err := utils.GetUserData(c)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	err = handler.roleService.DeleteRole(context.Request.Context(), roleId, userData.UserID)
+	err = handler.roleService.DeleteRole(c.Request.Context(), roleId, userData.UserID)
 
 	if err != nil {
-		context.Error(err)
+		c.Error(err)
 		return
 	}
 
-	context.JSON(http.StatusOK, response.NewResponse("Role deleted successfully", true, nil))
+	c.JSON(http.StatusOK, response.NewResponse("Role deleted successfully", true, nil))
 }

@@ -14,7 +14,7 @@ import (
 )
 
 type databasePinger interface {
-	PingContext(ttx context.Context) error
+	PingContext(ctx context.Context) error
 }
 
 func SetupRoutes(ginEngine *gin.Engine,
@@ -28,11 +28,11 @@ func SetupRoutes(ginEngine *gin.Engine,
 	uptime := time.Now()
 
 	// Index Route
-	ginEngine.GET("/", func(context *gin.Context) {
-		context.JSON(http.StatusOK, response.NewResponse("🚀 Server up and running, for server health checking use /health", true, nil))
+	ginEngine.GET("/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, response.NewResponse("🚀 Server up and running, for server health checking use /health", true, nil))
 	})
 
-	ginEngine.GET("/health", func(ginContext *gin.Context) {
+	ginEngine.GET("/health", func(c *gin.Context) {
 		responseBody := struct {
 			DatabaseStatus string `json:"databaseStatus"`
 			Uptime         string `json:"uptime"`
@@ -48,7 +48,7 @@ func SetupRoutes(ginEngine *gin.Engine,
 		status := http.StatusOK
 		message := "Server is up and running"
 
-		pingContext, cancel := context.WithTimeout(ginContext.Request.Context(), 2*time.Second)
+		pingContext, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
 		defer cancel()
 
 		if err := databaseConnection.PingContext(pingContext); err != nil {
@@ -59,7 +59,7 @@ func SetupRoutes(ginEngine *gin.Engine,
 			success = false
 		}
 
-		ginContext.JSON(status, response.NewResponse(message, success, responseBody))
+		c.JSON(status, response.NewResponse(message, success, responseBody))
 	})
 
 	apiRoutes := ginEngine.Group("/api")
@@ -71,7 +71,7 @@ func SetupRoutes(ginEngine *gin.Engine,
 	RoleRoutes(v1Routes, services, middlewares)
 	PermissionRoutes(v1Routes, services, middlewares)
 
-	ginEngine.NoRoute(func(context *gin.Context) {
-		context.Error(apperror.NotFound("Route not found"))
+	ginEngine.NoRoute(func(c *gin.Context) {
+		c.Error(apperror.NotFound("Route not found"))
 	})
 }
