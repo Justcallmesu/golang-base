@@ -55,15 +55,15 @@ func (service *Service) UpdateUser(ctx context.Context, updateUserDto *user_dtos
 		return nil, updateError
 	}
 
-	if updateUserDto.RoleId != nil {
-		roleChanged := user.RoleId == nil || *user.RoleId != *updateUserDto.RoleId
+	if updateUserDto.RoleID != nil {
+		roleChanged := user.RoleID == nil || *user.RoleID != *updateUserDto.RoleID
 		if roleChanged && userID == currentUserID {
 			return nil, apperror.BadRequest("cannot change role of the user itself")
 		}
 	}
 	updateUserDto.ApplyTo(user)
 
-	if updateUserDto.RoleId != nil {
+	if updateUserDto.RoleID != nil {
 		if err := service.validate(user, ctx); err != nil {
 			return nil, err
 		}
@@ -111,12 +111,12 @@ func (service *Service) GetUserByID(ctx context.Context, userID types.UUID) (*mo
 }
 
 func (service *Service) validate(user *models.User, ctx context.Context) error {
-	if user.RoleId == nil {
+	if user.RoleID == nil {
 		return apperror.BadRequest("role is required")
 	}
 
 	// Check if the role exists
-	if _, err := service.roleRepository.FindByID(*user.RoleId, ctx); err != nil {
+	if _, err := service.roleRepository.FindByID(*user.RoleID, ctx); err != nil {
 		if apperror.IsKind(err, apperror.KindNotFound) {
 			return apperror.BadRequest("role does not exist")
 		}

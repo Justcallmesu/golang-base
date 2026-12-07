@@ -11,7 +11,7 @@ type UpdateUserDto struct {
 	Email    *string `json:"email" binding:"omitempty,email"`
 	FullName *string `json:"fullName" binding:"omitempty,min=1"`
 
-	RoleId   *types.UUID `json:"roleId"`
+	RoleID   *types.UUID `json:"roleId"`
 	Password *string     `json:"password" binding:"omitempty,min=8,max=72"`
 }
 
@@ -21,8 +21,8 @@ func (dto *UpdateUserDto) ApplyTo(userData *models.User) {
 	utils.SetIfPresent(&userData.Email, dto.Email)
 	utils.SetIfPresent(&userData.FullName, dto.FullName)
 
-	if dto.RoleId != nil {
-		userData.RoleId = dto.RoleId
+	if dto.RoleID != nil {
+		userData.RoleID = dto.RoleID
 	}
 
 }

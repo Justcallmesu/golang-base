@@ -48,8 +48,8 @@ func (repository *Repository) FindAll(queryParams *user_dtos.UserQueryDto, ctx c
 		queryBuilder = queryBuilder.Where("users.id NOT IN ?", combinedIDs)
 	}
 
-	if queryParams.RoleId != "" {
-		queryBuilder = queryBuilder.Where("users.role_id = ?", queryParams.RoleId)
+	if queryParams.RoleID != "" {
+		queryBuilder = queryBuilder.Where("users.role_id = ?", queryParams.RoleID)
 	}
 
 	if queryParams.SortBy != "" && queryParams.SortDir != "" {
@@ -119,9 +119,9 @@ func (repository *Repository) UpdateUserPassword(user *models.User, ctx context.
 	return repository.handleDatabaseError(err)
 }
 
-func (repository *Repository) DeleteUser(userId types.UUID, ctx context.Context) error {
+func (repository *Repository) DeleteUser(userID types.UUID, ctx context.Context) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		return transaction.Where("ID = ?", userId).Delete(&models.User{}).Error
+		return transaction.Where("ID = ?", userID).Delete(&models.User{}).Error
 	})
 
 	return repository.handleDatabaseError(err)

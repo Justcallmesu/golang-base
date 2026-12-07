@@ -60,15 +60,15 @@ func (handler *Handler) FindAllUsers(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewResponse("Users retrieved successfully", true, paginatedResponse))
 }
 
-func (handler *Handler) GetUserById(c *gin.Context) {
-	userId, parseError := request.ParamUUID(c, "id")
+func (handler *Handler) GetUserByID(c *gin.Context) {
+	userID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
 		return
 	}
 
-	user, err := handler.userService.GetUserByID(c.Request.Context(), userId)
+	user, err := handler.userService.GetUserByID(c.Request.Context(), userID)
 
 	if err != nil {
 		c.Error(err)
@@ -97,7 +97,7 @@ func (handler *Handler) CreateUser(c *gin.Context) {
 }
 
 func (handler *Handler) UpdateUser(c *gin.Context) {
-	userId, parseError := request.ParamUUID(c, "id")
+	userID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
@@ -117,7 +117,7 @@ func (handler *Handler) UpdateUser(c *gin.Context) {
 		return
 	}
 
-	user, err := handler.userService.UpdateUser(c.Request.Context(), &updateUserDto, userId, currentUser.UserID)
+	user, err := handler.userService.UpdateUser(c.Request.Context(), &updateUserDto, userID, currentUser.UserID)
 	if err != nil {
 		c.Error(err)
 		return
@@ -128,7 +128,7 @@ func (handler *Handler) UpdateUser(c *gin.Context) {
 }
 
 func (handler *Handler) DeleteUser(c *gin.Context) {
-	userId, err := request.ParamUUID(c, "id")
+	userID, err := request.ParamUUID(c, "id")
 
 	if err != nil {
 		c.Error(err)
@@ -142,7 +142,7 @@ func (handler *Handler) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	err = handler.userService.DeleteUser(c.Request.Context(), userId, currentUser.UserID)
+	err = handler.userService.DeleteUser(c.Request.Context(), userID, currentUser.UserID)
 
 	if err != nil {
 		c.Error(err)

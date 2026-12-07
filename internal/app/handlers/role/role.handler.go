@@ -60,15 +60,15 @@ func (handler *Handler) FindAllRoles(c *gin.Context) {
 	c.JSON(http.StatusOK, response.NewResponse("Roles retrieved successfully", true, paginatedResponse))
 }
 
-func (handler *Handler) GetRoleById(c *gin.Context) {
-	roleId, parseError := request.ParamUUID(c, "id")
+func (handler *Handler) GetRoleByID(c *gin.Context) {
+	roleID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
 		return
 	}
 
-	role, err := handler.roleService.GetRoleByID(c.Request.Context(), roleId)
+	role, err := handler.roleService.GetRoleByID(c.Request.Context(), roleID)
 
 	if err != nil {
 		c.Error(err)
@@ -97,7 +97,7 @@ func (handler *Handler) CreateRole(c *gin.Context) {
 }
 
 func (handler *Handler) UpdateRole(c *gin.Context) {
-	roleId, parseError := request.ParamUUID(c, "id")
+	roleID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
@@ -111,7 +111,7 @@ func (handler *Handler) UpdateRole(c *gin.Context) {
 		return
 	}
 
-	role, err := handler.roleService.UpdateRole(c.Request.Context(), &updateRoleDto, roleId)
+	role, err := handler.roleService.UpdateRole(c.Request.Context(), &updateRoleDto, roleID)
 
 	if err != nil {
 		c.Error(err)
@@ -122,7 +122,7 @@ func (handler *Handler) UpdateRole(c *gin.Context) {
 }
 
 func (handler *Handler) UpdateRolePermissions(c *gin.Context) {
-	roleId, parseError := request.ParamUUID(c, "id")
+	roleID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
@@ -143,7 +143,7 @@ func (handler *Handler) UpdateRolePermissions(c *gin.Context) {
 		return
 	}
 
-	role, err := handler.roleService.UpdateRolePermissions(c.Request.Context(), roleId, userData.UserID, updateRolePermissionsDto.PermissionIDs)
+	role, err := handler.roleService.UpdateRolePermissions(c.Request.Context(), roleID, userData.UserID, updateRolePermissionsDto.PermissionIDs)
 
 	if err != nil {
 		c.Error(err)
@@ -154,7 +154,7 @@ func (handler *Handler) UpdateRolePermissions(c *gin.Context) {
 }
 
 func (handler *Handler) DeleteRole(c *gin.Context) {
-	roleId, parseError := request.ParamUUID(c, "id")
+	roleID, parseError := request.ParamUUID(c, "id")
 
 	if parseError != nil {
 		c.Error(parseError)
@@ -168,7 +168,7 @@ func (handler *Handler) DeleteRole(c *gin.Context) {
 		return
 	}
 
-	err = handler.roleService.DeleteRole(c.Request.Context(), roleId, userData.UserID)
+	err = handler.roleService.DeleteRole(c.Request.Context(), roleID, userData.UserID)
 
 	if err != nil {
 		c.Error(err)

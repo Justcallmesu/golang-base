@@ -21,7 +21,7 @@ func NewService(configData *config.JWTConfig) *Service {
 	}
 }
 
-func (service *Service) GenerateToken(userId types.UUID, username string, tokenType types.TokenType, tokenVersion int) (string, error) {
+func (service *Service) GenerateToken(userID types.UUID, username string, tokenType types.TokenType, tokenVersion int) (string, error) {
 	var generateError error
 	var token *jwt.Token
 	var signedToken, secret string
@@ -38,7 +38,7 @@ func (service *Service) GenerateToken(userId types.UUID, username string, tokenT
 		return "", apperror.Internal(errors.New("invalid token type"))
 	}
 
-	claims := service.NewJwtClaims(userId, username, expiresAt.Time, tokenVersion)
+	claims := service.NewJwtClaims(userID, username, expiresAt.Time, tokenVersion)
 	token = jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
 	signedToken, generateError = token.SignedString([]byte(secret))
@@ -92,9 +92,9 @@ func (service *Service) ParseToken(tokenString string, tokenType types.TokenType
 	return parsedClaims, nil
 }
 
-func (service *Service) NewJwtClaims(userId types.UUID, username string, expiresAt time.Time, tokenVersion int) *types.JWTClaims {
+func (service *Service) NewJwtClaims(userID types.UUID, username string, expiresAt time.Time, tokenVersion int) *types.JWTClaims {
 	return &types.JWTClaims{
-		UserID:       userId,
+		UserID:       userID,
 		Username:     username,
 		TokenVersion: tokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{

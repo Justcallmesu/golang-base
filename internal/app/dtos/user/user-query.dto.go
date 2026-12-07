@@ -6,5 +6,5 @@ import (
 
 type UserQueryDto struct {
 	types.PaginationQueryParams
-	RoleId string `form:"roleId" binding:"omitempty,uuid"`
+	RoleID string `form:"roleId" binding:"omitempty,uuid"`
 }

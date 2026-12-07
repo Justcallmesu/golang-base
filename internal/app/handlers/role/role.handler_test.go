@@ -93,7 +93,7 @@ func TestGetRole(test *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.GET("/roles/:id", handler.GetRoleById)
+			router.GET("/roles/:id", handler.GetRoleByID)
 
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, testCase.path, nil))

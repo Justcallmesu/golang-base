@@ -117,7 +117,7 @@ func (service *Service) preventSelfRoleManagement(ctx context.Context, roleID, u
 		return err
 	}
 
-	if currentUser.RoleId != nil && *currentUser.RoleId == roleID {
+	if currentUser.RoleID != nil && *currentUser.RoleID == roleID {
 		return apperror.BadRequest(message)
 	}
 

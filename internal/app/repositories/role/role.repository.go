@@ -94,9 +94,9 @@ func (repository *Repository) UpdatePermissions(role *models.Role, permissions [
 	}))
 }
 
-func (repository *Repository) Delete(roleId types.UUID, ctx context.Context) error {
+func (repository *Repository) Delete(roleID types.UUID, ctx context.Context) error {
 	err := repository.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		result := transaction.Where("ID = ?", roleId).Delete(&models.Role{})
+		result := transaction.Where("ID = ?", roleID).Delete(&models.Role{})
 
 		if result.Error != nil {
 			return result.Error

@@ -15,7 +15,7 @@ func UserRoutes(router *gin.RouterGroup, services *app.Services, middlewares *ap
 
 	// Routes
 	userRouter.GET("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_USER), userHandler.FindAllUsers)
-	userRouter.GET(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_USER), userHandler.GetUserById)
+	userRouter.GET(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_USER), userHandler.GetUserByID)
 
 	userRouter.POST("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_CREATE_USER), userHandler.CreateUser)
 	userRouter.PATCH(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_UPDATE_USER), userHandler.UpdateUser)

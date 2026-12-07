@@ -26,8 +26,8 @@ type User struct {
 	TokenVersion int        `json:"-" gorm:"not null;default:0"`
 
 	// Relationships
-	RoleId *types.UUID `json:"roleId,omitempty,omitzero"`
-	Role   Role        `json:"role,omitempty,omitzero" gorm:"foreignKey:RoleId;references:ID;constraint:OnDelete:SET NULL"`
+	RoleID *types.UUID `json:"roleId,omitempty,omitzero"`
+	Role   Role        `json:"role,omitempty,omitzero" gorm:"foreignKey:RoleID;references:ID;constraint:OnDelete:SET NULL"`
 }
 
 func (user *User) SetPassword(password string) error {

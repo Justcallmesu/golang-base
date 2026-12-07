@@ -16,7 +16,7 @@ func RoleRoutes(router *gin.RouterGroup, services *app.Services, middlewares *ap
 
 	// Routes
 	roleRouter.GET("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_ROLE), roleHandler.FindAllRoles)
-	roleRouter.GET(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_ROLE), roleHandler.GetRoleById)
+	roleRouter.GET(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_ROLE), roleHandler.GetRoleByID)
 	roleRouter.POST("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_CREATE_ROLE), roleHandler.CreateRole)
 	roleRouter.PUT(":id/permissions", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_UPDATE_ROLE), roleHandler.UpdateRolePermissions)
 	roleRouter.PATCH(":id", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_UPDATE_ROLE), roleHandler.UpdateRole)

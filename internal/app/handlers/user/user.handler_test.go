@@ -154,7 +154,7 @@ func TestGetUserByID(test *testing.T) {
 
 			router := gin.New()
 			router.Use(middleware.ErrorHandler())
-			router.GET("/users/:id", handler.GetUserById)
+			router.GET("/users/:id", handler.GetUserByID)
 
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, testCase.path, nil))
@@ -253,7 +253,7 @@ func TestUpdateUser(test *testing.T) {
 func TestCreateUser(test *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	var roleId, err = types.NewUUID()
+	var roleID, err = types.NewUUID()
 	if err != nil {
 		test.Fatalf("Failed to generate role UUID: %v", err)
 	}
@@ -266,12 +266,12 @@ func TestCreateUser(test *testing.T) {
 		expectCalled   bool
 		body           string
 	}{
-		{name: "success", path: "/users", body: fmt.Sprintf(`{"username": "NewUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleId), serviceError: nil, expectedStatus: http.StatusCreated, expectCalled: true},
-		{name: "username too short", path: "/users", body: fmt.Sprintf(`{"username":"ab","password":"Password123!","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleId), expectedStatus: http.StatusBadRequest, expectCalled: false},
-		{name: "password too short", path: "/users", body: fmt.Sprintf(`{"username":"NewUser","password":"short","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleId), expectedStatus: http.StatusBadRequest, expectCalled: false},
+		{name: "success", path: "/users", body: fmt.Sprintf(`{"username": "NewUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleID), serviceError: nil, expectedStatus: http.StatusCreated, expectCalled: true},
+		{name: "username too short", path: "/users", body: fmt.Sprintf(`{"username":"ab","password":"Password123!","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleID), expectedStatus: http.StatusBadRequest, expectCalled: false},
+		{name: "password too short", path: "/users", body: fmt.Sprintf(`{"username":"NewUser","password":"short","fullName":"Test","roleId":"%v","email":"test@gmail.com"}`, roleID), expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "malformed json", path: "/users", body: `{"username":`, expectedStatus: http.StatusBadRequest, expectCalled: false},
 		{name: "empty body", path: "/users", body: "", expectedStatus: http.StatusBadRequest, expectCalled: false},
-		{name: "duplicate username", path: "/users", body: fmt.Sprintf(`{"username": "ExistingUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleId), serviceError: apperror.Conflict("username already exists"), expectedStatus: http.StatusConflict, expectCalled: true},
+		{name: "duplicate username", path: "/users", body: fmt.Sprintf(`{"username": "ExistingUser", "email":"test@gmail.com", "fullName":"Test", "password":"Password123!","roleId":"%v"}`, roleID), serviceError: apperror.Conflict("username already exists"), expectedStatus: http.StatusConflict, expectCalled: true},
 	}
 
 	for _, testCase := range testCases {
