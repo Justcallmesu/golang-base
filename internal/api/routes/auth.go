@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/middleware"
 	"justcallmesu.com/golang-base/internal/app"
-	auth_handler "justcallmesu.com/golang-base/internal/app/handlers/auth"
+	authhandler "justcallmesu.com/golang-base/internal/app/handlers/auth"
 )
 
 func AuthRoutes(router *gin.RouterGroup, services *app.Services, middlewares *app.Middlewares) {
@@ -14,7 +14,7 @@ func AuthRoutes(router *gin.RouterGroup, services *app.Services, middlewares *ap
 	authRouter := router.Group("/auth")
 
 	//Handler
-	authHandler := auth_handler.NewAuthHandler(services.AuthService, services.CookieService)
+	authHandler := authhandler.NewAuthHandler(services.AuthService, services.CookieService)
 
 	// Routes
 	authRouter.POST("/login", middleware.RateLimit(10, time.Minute), authHandler.Login)

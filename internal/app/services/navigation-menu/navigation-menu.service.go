@@ -1,4 +1,4 @@
-package navigation_menu_service
+package navigationmenuservice
 
 import (
 	"justcallmesu.com/golang-base/internal/app/models"

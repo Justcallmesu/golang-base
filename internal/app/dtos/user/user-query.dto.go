@@ -1,4 +1,4 @@
-package user_dtos
+package userdtos
 
 import (
 	"justcallmesu.com/golang-base/internal/common/types"

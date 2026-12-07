@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	cookie_dtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
 	"justcallmesu.com/golang-base/internal/config"
 )
 
@@ -29,7 +29,7 @@ func (service *Service) RefreshTokenCookie(c *gin.Context) (string, error) {
 	return c.Cookie(service.cookieConfig.RefreshTokenName)
 }
 
-func (service *Service) GenerateTokenCookies(c *gin.Context, tokenCookie *cookie_dtos.TokenCookie) {
+func (service *Service) GenerateTokenCookies(c *gin.Context, tokenCookie *cookiedtos.TokenCookie) {
 	if tokenCookie.RefreshToken != "" {
 		service.writeCookie(c, service.cookieConfig.RefreshTokenName, tokenCookie.RefreshToken, int(service.cookieConfig.RefreshTokenExpiry.Seconds()))
 	}

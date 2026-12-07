@@ -1,4 +1,4 @@
-package user_handler
+package userhandler
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/middleware"
-	user_dtos "justcallmesu.com/golang-base/internal/app/dtos/user"
+	userdtos "justcallmesu.com/golang-base/internal/app/dtos/user"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
@@ -25,11 +25,11 @@ type fakeUserService struct {
 	serviceError         error
 }
 
-func (*fakeUserService) GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
+func (*fakeUserService) GetAllUsers(ctx context.Context, queryParams *userdtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
 	return nil, nil
 }
 
-func (fake *fakeUserService) CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
+func (fake *fakeUserService) CreateUser(ctx context.Context, createUserDto *userdtos.CreateUserDto) (*models.User, error) {
 	fake.serviceCalled = true
 
 	return &models.User{
@@ -37,7 +37,7 @@ func (fake *fakeUserService) CreateUser(ctx context.Context, createUserDto *user
 	}, fake.serviceError
 }
 
-func (fake *fakeUserService) UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
+func (fake *fakeUserService) UpdateUser(ctx context.Context, updateUserDto *userdtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
 	fake.serviceCalled = true
 	fake.serviceUserID = userID
 	fake.serviceCurrentUserID = currentUserID

@@ -4,22 +4,22 @@ import (
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
-	cookies_service "justcallmesu.com/golang-base/internal/api/cookies"
+	cookiesservice "justcallmesu.com/golang-base/internal/api/cookies"
 	"justcallmesu.com/golang-base/internal/app/models"
-	auth_service "justcallmesu.com/golang-base/internal/app/services/auth"
-	token_service "justcallmesu.com/golang-base/internal/app/services/token"
+	authservice "justcallmesu.com/golang-base/internal/app/services/auth"
+	tokenservice "justcallmesu.com/golang-base/internal/app/services/token"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
 type AuthMiddleware struct {
-	AuthService   *auth_service.Service
-	JWTService    *token_service.Service
-	CookieService *cookies_service.Service
+	AuthService   *authservice.Service
+	JWTService    *tokenservice.Service
+	CookieService *cookiesservice.Service
 }
 
-func NewAuthMiddleware(authService *auth_service.Service, jwtService *token_service.Service, cookieService *cookies_service.Service) *AuthMiddleware {
+func NewAuthMiddleware(authService *authservice.Service, jwtService *tokenservice.Service, cookieService *cookiesservice.Service) *AuthMiddleware {
 	return &AuthMiddleware{
 		AuthService:   authService,
 		JWTService:    jwtService,

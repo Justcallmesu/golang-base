@@ -1,4 +1,4 @@
-package cookie_dtos
+package cookiedtos
 
 type TokenCookie struct {
 	RefreshToken string

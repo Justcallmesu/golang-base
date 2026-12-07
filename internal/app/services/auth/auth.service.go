@@ -1,4 +1,4 @@
-package auth_service
+package authservice
 
 import (
 	"context"
@@ -6,22 +6,22 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 	dtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
-	cookie_dtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
 	"justcallmesu.com/golang-base/internal/app/models"
-	user_repository "justcallmesu.com/golang-base/internal/app/repositories/user"
-	navigation_menu_service "justcallmesu.com/golang-base/internal/app/services/navigation-menu"
-	token_service "justcallmesu.com/golang-base/internal/app/services/token"
+	userrepository "justcallmesu.com/golang-base/internal/app/repositories/user"
+	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation-menu"
+	tokenservice "justcallmesu.com/golang-base/internal/app/services/token"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 )
 
 type Service struct {
-	userRepository        *user_repository.Repository
-	jwtService            *token_service.Service
-	navigationMenuService *navigation_menu_service.Service
+	userRepository        *userrepository.Repository
+	jwtService            *tokenservice.Service
+	navigationMenuService *navigationmenuservice.Service
 }
 
-func NewService(repository *user_repository.Repository, jwtService *token_service.Service, navigationMenuService *navigation_menu_service.Service) *Service {
+func NewService(repository *userrepository.Repository, jwtService *tokenservice.Service, navigationMenuService *navigationmenuservice.Service) *Service {
 	return &Service{
 		userRepository:        repository,
 		jwtService:            jwtService,
@@ -29,7 +29,7 @@ func NewService(repository *user_repository.Repository, jwtService *token_servic
 	}
 }
 
-func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
+func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) (*cookiedtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
 	foundUser, loginError := service.userRepository.FindUserByUsername(credentials.Username, ctx)
 
 	if loginError != nil {
@@ -63,7 +63,7 @@ func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) 
 
 	navigationMenu := service.navigationMenuService.GetNavigationMenuBasedOnUserPermission(foundUser)
 
-	return &cookie_dtos.TokenCookie{
+	return &cookiedtos.TokenCookie{
 		RefreshToken: refreshToken,
 		AccessToken:  accessToken,
 	}, foundUser, navigationMenu, nil
@@ -120,7 +120,7 @@ func (service *Service) GetMe(ctx context.Context, userData *types.JWTClaims) (*
 	return user, navigationMenu, nil
 }
 
-func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) (*cookie_dtos.TokenCookie, error) {
+func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) (*cookiedtos.TokenCookie, error) {
 	var claims *types.JWTClaims
 	var claimsError, err error
 	var foundUser *models.User
@@ -154,7 +154,7 @@ func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) 
 		return nil, apperror.Internal(refreshTokenGenerateError)
 	}
 
-	return &cookie_dtos.TokenCookie{
+	return &cookiedtos.TokenCookie{
 		RefreshToken: refreshToken,
 		AccessToken:  accessToken,
 	}, nil

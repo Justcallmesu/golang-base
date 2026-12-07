@@ -1,4 +1,4 @@
-package role_dto
+package roledtos
 
 import (
 	"justcallmesu.com/golang-base/internal/app/models"

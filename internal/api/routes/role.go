@@ -3,7 +3,7 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/app"
-	role_handler "justcallmesu.com/golang-base/internal/app/handlers/role"
+	rolehandler "justcallmesu.com/golang-base/internal/app/handlers/role"
 	"justcallmesu.com/golang-base/internal/app/models"
 )
 
@@ -12,7 +12,7 @@ func RoleRoutes(router *gin.RouterGroup, services *app.Services, middlewares *ap
 	roleRouter := router.Group("/roles")
 
 	//Handler
-	roleHandler := role_handler.NewHandler(services.RoleService)
+	roleHandler := rolehandler.NewHandler(services.RoleService)
 
 	// Routes
 	roleRouter.GET("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_ROLE), roleHandler.FindAllRoles)

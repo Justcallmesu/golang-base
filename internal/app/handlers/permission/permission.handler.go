@@ -1,18 +1,18 @@
-package permission_handler
+package permissionhandler
 
 import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/response"
-	permission_service "justcallmesu.com/golang-base/internal/app/services/permission"
+	permissionservice "justcallmesu.com/golang-base/internal/app/services/permission"
 )
 
 type Handler struct {
-	permissionService *permission_service.Service
+	permissionService *permissionservice.Service
 }
 
-func NewHandler(permissionService *permission_service.Service) *Handler {
+func NewHandler(permissionService *permissionservice.Service) *Handler {
 	return &Handler{
 		permissionService: permissionService,
 	}

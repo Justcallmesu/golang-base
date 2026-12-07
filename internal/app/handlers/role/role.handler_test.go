@@ -1,4 +1,4 @@
-package role_handler
+package rolehandler
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"justcallmesu.com/golang-base/internal/api/middleware"
-	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
+	roledtos "justcallmesu.com/golang-base/internal/app/dtos/role"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
@@ -26,7 +26,7 @@ type fakeRoleService struct {
 	serviceError         error
 }
 
-func (fake *fakeRoleService) GetAllRoles(ctx context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
+func (fake *fakeRoleService) GetAllRoles(ctx context.Context, queryParams *roledtos.RoleQueryDto) (*types.PaginatedResponse[models.Role], error) {
 	return nil, nil
 }
 
@@ -37,12 +37,12 @@ func (fake *fakeRoleService) GetRoleByID(ctx context.Context, roleID types.UUID)
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) CreateRole(ctx context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error) {
+func (fake *fakeRoleService) CreateRole(ctx context.Context, createRoleDto *roledtos.CreateRoleDto) (*models.Role, error) {
 	fake.serviceCalled = true
 	return fake.serviceRole, fake.serviceError
 }
 
-func (fake *fakeRoleService) UpdateRole(ctx context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
+func (fake *fakeRoleService) UpdateRole(ctx context.Context, updateRoleDto *roledtos.UpdateRoleDto, roleID types.UUID) (*models.Role, error) {
 	fake.serviceCalled = true
 	fake.serviceRoleID = roleID
 	return fake.serviceRole, fake.serviceError

@@ -1,4 +1,4 @@
-package auth_dtos
+package authdtos
 
 import "justcallmesu.com/golang-base/internal/app/models"
 

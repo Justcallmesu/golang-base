@@ -1,4 +1,4 @@
-package user_dtos
+package userdtos
 
 import (
 	"justcallmesu.com/golang-base/internal/app/models"
@@ -11,7 +11,7 @@ type CreateUserDto struct {
 	FullName string `json:"fullName" binding:"required"`
 
 	Password string      `json:"password" binding:"required,min=8,max=72"`
-	RoleId   *types.UUID `json:"roleId" binding:"required"`
+	RoleID   *types.UUID `json:"roleId" binding:"required"`
 }
 
 func (dto *CreateUserDto) ToModel() *models.User {
@@ -19,6 +19,6 @@ func (dto *CreateUserDto) ToModel() *models.User {
 		Username: dto.Username,
 		Email:    dto.Email,
 		FullName: dto.FullName,
-		RoleID:   dto.RoleId,
+		RoleID:   dto.RoleID,
 	}
 }

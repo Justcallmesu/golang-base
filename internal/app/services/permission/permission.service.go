@@ -1,17 +1,17 @@
-package permission_service
+package permissionservice
 
 import (
 	"context"
 
 	"justcallmesu.com/golang-base/internal/app/models"
-	permission_repository "justcallmesu.com/golang-base/internal/app/repositories/permission"
+	permissionrepository "justcallmesu.com/golang-base/internal/app/repositories/permission"
 )
 
 type Service struct {
-	permissionRepository *permission_repository.Repository
+	permissionRepository *permissionrepository.Repository
 }
 
-func NewService(permissionRepository *permission_repository.Repository) *Service {
+func NewService(permissionRepository *permissionrepository.Repository) *Service {
 	return &Service{
 		permissionRepository: permissionRepository,
 	}

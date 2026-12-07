@@ -3,7 +3,7 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/app"
-	user_handler "justcallmesu.com/golang-base/internal/app/handlers/user"
+	userhandler "justcallmesu.com/golang-base/internal/app/handlers/user"
 	"justcallmesu.com/golang-base/internal/app/models"
 )
 
@@ -11,7 +11,7 @@ func UserRoutes(router *gin.RouterGroup, services *app.Services, middlewares *ap
 
 	userRouter := router.Group("/users")
 	//Handler
-	userHandler := user_handler.NewHandler(services.UserService)
+	userHandler := userhandler.NewHandler(services.UserService)
 
 	// Routes
 	userRouter.GET("", middlewares.AuthMiddleware.RequirePermission(models.PERMISSION_VIEW_USER), userHandler.FindAllUsers)

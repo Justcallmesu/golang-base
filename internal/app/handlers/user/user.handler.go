@@ -1,4 +1,4 @@
-package user_handler
+package userhandler
 
 import (
 	"context"
@@ -7,23 +7,23 @@ import (
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
-	user_dtos "justcallmesu.com/golang-base/internal/app/dtos/user"
+	userdtos "justcallmesu.com/golang-base/internal/app/dtos/user"
 	"justcallmesu.com/golang-base/internal/app/models"
-	user_service "justcallmesu.com/golang-base/internal/app/services/user"
+	userservice "justcallmesu.com/golang-base/internal/app/services/user"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
 type userService interface {
-	GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error)
-	CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error)
-	UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error)
+	GetAllUsers(ctx context.Context, queryParams *userdtos.UserQueryDto) (*types.PaginatedResponse[models.User], error)
+	CreateUser(ctx context.Context, createUserDto *userdtos.CreateUserDto) (*models.User, error)
+	UpdateUser(ctx context.Context, updateUserDto *userdtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error)
 	DeleteUser(ctx context.Context, userID, currentUserID types.UUID) error
 	GetUserByID(ctx context.Context, userID types.UUID) (*models.User, error)
 }
 
 // This line ensures that the Service struct implements the userService interface. If it doesn't, the code will not compile, providing a compile-time check for interface compliance.
-var _ userService = (*user_service.Service)(nil)
+var _ userService = (*userservice.Service)(nil)
 
 type Handler struct {
 	userService userService
@@ -36,7 +36,7 @@ func NewHandler(userService userService) *Handler {
 }
 
 func (handler *Handler) FindAllUsers(c *gin.Context) {
-	var queryParams = user_dtos.UserQueryDto{
+	var queryParams = userdtos.UserQueryDto{
 		PaginationQueryParams: types.NewPaginationQueryParams(),
 	}
 
@@ -79,7 +79,7 @@ func (handler *Handler) GetUserByID(c *gin.Context) {
 }
 
 func (handler *Handler) CreateUser(c *gin.Context) {
-	var createUserDto user_dtos.CreateUserDto
+	var createUserDto userdtos.CreateUserDto
 
 	if err := c.ShouldBindJSON(&createUserDto); err != nil {
 		c.Error(request.BindError(err))
@@ -103,7 +103,7 @@ func (handler *Handler) UpdateUser(c *gin.Context) {
 		c.Error(parseError)
 		return
 	}
-	var updateUserDto user_dtos.UpdateUserDto
+	var updateUserDto userdtos.UpdateUserDto
 
 	if err := c.ShouldBindJSON(&updateUserDto); err != nil {
 		c.Error(request.BindError(err))

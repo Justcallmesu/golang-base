@@ -1,32 +1,32 @@
-package user_service
+package userservice
 
 import (
 	"context"
 
-	user_dtos "justcallmesu.com/golang-base/internal/app/dtos/user"
+	userdtos "justcallmesu.com/golang-base/internal/app/dtos/user"
 	"justcallmesu.com/golang-base/internal/app/models"
-	role_repository "justcallmesu.com/golang-base/internal/app/repositories/role"
-	user_repository "justcallmesu.com/golang-base/internal/app/repositories/user"
+	rolerepository "justcallmesu.com/golang-base/internal/app/repositories/role"
+	userrepository "justcallmesu.com/golang-base/internal/app/repositories/user"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 )
 
 type Service struct {
-	userRepository *user_repository.Repository
-	roleRepository *role_repository.Repository
+	userRepository *userrepository.Repository
+	roleRepository *rolerepository.Repository
 }
 
-func NewService(userRepo *user_repository.Repository, roleRepo *role_repository.Repository) *Service {
+func NewService(userRepo *userrepository.Repository, roleRepo *rolerepository.Repository) *Service {
 	return &Service{
 		userRepository: userRepo,
 		roleRepository: roleRepo,
 	}
 }
-func (service *Service) GetAllUsers(ctx context.Context, queryParams *user_dtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
+func (service *Service) GetAllUsers(ctx context.Context, queryParams *userdtos.UserQueryDto) (*types.PaginatedResponse[models.User], error) {
 	return service.userRepository.FindAll(queryParams, ctx)
 }
 
-func (service *Service) CreateUser(ctx context.Context, createUserDto *user_dtos.CreateUserDto) (*models.User, error) {
+func (service *Service) CreateUser(ctx context.Context, createUserDto *userdtos.CreateUserDto) (*models.User, error) {
 	user := createUserDto.ToModel()
 
 	if err := service.validate(user, ctx); err != nil {
@@ -48,7 +48,7 @@ func (service *Service) CreateUser(ctx context.Context, createUserDto *user_dtos
 	return user, nil
 }
 
-func (service *Service) UpdateUser(ctx context.Context, updateUserDto *user_dtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
+func (service *Service) UpdateUser(ctx context.Context, updateUserDto *userdtos.UpdateUserDto, userID, currentUserID types.UUID) (*models.User, error) {
 	user, updateError := service.userRepository.FindUserByID(userID, ctx)
 
 	if updateError != nil {

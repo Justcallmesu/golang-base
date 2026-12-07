@@ -1,4 +1,4 @@
-package permission_repository
+package permissionrepository
 
 import (
 	"context"

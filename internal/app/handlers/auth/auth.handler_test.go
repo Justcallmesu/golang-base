@@ -1,4 +1,4 @@
-package auth_handler
+package authhandler
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/middleware"
-	auth_dtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
-	cookie_dtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	authdtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
+	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
@@ -22,22 +22,22 @@ type fakeAuthService struct {
 	serviceCurrentUserID types.UUID
 	serviceUser          *models.User
 	serviceError         error
-	tokensToReturn       *cookie_dtos.TokenCookie
+	tokensToReturn       *cookiedtos.TokenCookie
 }
 
 type fakeCookieService struct {
 	generateCalled  bool
 	resetCalled     bool
-	generatedTokens *cookie_dtos.TokenCookie
+	generatedTokens *cookiedtos.TokenCookie
 }
 
-func (f *fakeAuthService) ChangePassword(ctx context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error {
+func (f *fakeAuthService) ChangePassword(ctx context.Context, changePasswordDto *authdtos.ChangePassword, jwtClaims *types.JWTClaims) error {
 	f.serviceCalled = true
 	f.serviceCurrentUserID = jwtClaims.UserID
 	return f.serviceError
 }
 
-func (f *fakeAuthService) Login(ctx context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
+func (f *fakeAuthService) Login(ctx context.Context, credentials *authdtos.LoginUser) (*cookiedtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
 	f.serviceCalled = true
 	return f.tokensToReturn, f.serviceUser, nil, f.serviceError
 }
@@ -55,7 +55,7 @@ func (f *fakeAuthService) Logout(ctx context.Context, userID types.UUID) error {
 }
 
 // Implement the cookieService interface for the fakeCookieService
-func (f *fakeCookieService) GenerateTokenCookies(c *gin.Context, tokens *cookie_dtos.TokenCookie) {
+func (f *fakeCookieService) GenerateTokenCookies(c *gin.Context, tokens *cookiedtos.TokenCookie) {
 	f.generateCalled = true
 	f.generatedTokens = tokens
 }
@@ -151,9 +151,9 @@ func TestLogin(t *testing.T) {
 		expectCalled         bool
 		expectGenerateCalled bool
 		body                 string
-		tokensToReturn       *cookie_dtos.TokenCookie
+		tokensToReturn       *cookiedtos.TokenCookie
 	}{
-		{name: "success", path: "/login", serviceError: nil, serviceUser: &models.User{Username: "testuser"}, expectedStatus: 201, expectCalled: true, expectGenerateCalled: true, body: `{"username": "testuser","password": "password"}`, tokensToReturn: &cookie_dtos.TokenCookie{AccessToken: "access_token", RefreshToken: "refresh_token"}},
+		{name: "success", path: "/login", serviceError: nil, serviceUser: &models.User{Username: "testuser"}, expectedStatus: 201, expectCalled: true, expectGenerateCalled: true, body: `{"username": "testuser","password": "password"}`, tokensToReturn: &cookiedtos.TokenCookie{AccessToken: "access_token", RefreshToken: "refresh_token"}},
 		{name: "empty body", path: "/login", serviceError: nil, serviceUser: nil, expectedStatus: 400, expectCalled: false, expectGenerateCalled: false, body: ""},
 		{name: "invalid body", path: "/login", serviceError: nil, serviceUser: nil, expectedStatus: 400, expectCalled: false, expectGenerateCalled: false, body: `{"username": "testuser"}`},
 		{name: "invalid credentials", path: "/login", serviceError: apperror.Unauthorized("Wrong username or password"), serviceUser: nil, expectedStatus: http.StatusUnauthorized, expectCalled: true, expectGenerateCalled: false, body: `{"username": "testuser","password": "wrongpassword"}`},

@@ -1,4 +1,4 @@
-package role_handler
+package rolehandler
 
 import (
 	"context"
@@ -7,23 +7,23 @@ import (
 	"github.com/gin-gonic/gin"
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
-	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
+	roledtos "justcallmesu.com/golang-base/internal/app/dtos/role"
 	"justcallmesu.com/golang-base/internal/app/models"
-	role_service "justcallmesu.com/golang-base/internal/app/services/role"
+	roleservice "justcallmesu.com/golang-base/internal/app/services/role"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
 type roleService interface {
-	GetAllRoles(ctx context.Context, queryParams *role_dto.RoleQueryDto) (*types.PaginatedResponse[models.Role], error)
+	GetAllRoles(ctx context.Context, queryParams *roledtos.RoleQueryDto) (*types.PaginatedResponse[models.Role], error)
 	GetRoleByID(ctx context.Context, roleID types.UUID) (*models.Role, error)
-	CreateRole(ctx context.Context, createRoleDto *role_dto.CreateRoleDto) (*models.Role, error)
-	UpdateRole(ctx context.Context, updateRoleDto *role_dto.UpdateRoleDto, roleID types.UUID) (*models.Role, error)
+	CreateRole(ctx context.Context, createRoleDto *roledtos.CreateRoleDto) (*models.Role, error)
+	UpdateRole(ctx context.Context, updateRoleDto *roledtos.UpdateRoleDto, roleID types.UUID) (*models.Role, error)
 	UpdateRolePermissions(ctx context.Context, roleID, currentUserID types.UUID, permissionIDs []string) (*models.Role, error)
 	DeleteRole(ctx context.Context, roleID, currentUserID types.UUID) error
 }
 
-var _ roleService = (*role_service.Service)(nil)
+var _ roleService = (*roleservice.Service)(nil)
 
 type Handler struct {
 	roleService roleService
@@ -36,7 +36,7 @@ func NewHandler(roleService roleService) *Handler {
 }
 
 func (handler *Handler) FindAllRoles(c *gin.Context) {
-	var queryParams = role_dto.RoleQueryDto{
+	var queryParams = roledtos.RoleQueryDto{
 		PaginationQueryParams: types.NewPaginationQueryParams(),
 	}
 
@@ -79,7 +79,7 @@ func (handler *Handler) GetRoleByID(c *gin.Context) {
 }
 
 func (handler *Handler) CreateRole(c *gin.Context) {
-	var createRoleDto role_dto.CreateRoleDto
+	var createRoleDto roledtos.CreateRoleDto
 
 	if err := c.ShouldBindJSON(&createRoleDto); err != nil {
 		c.Error(request.BindError(err))
@@ -104,7 +104,7 @@ func (handler *Handler) UpdateRole(c *gin.Context) {
 		return
 	}
 
-	var updateRoleDto role_dto.UpdateRoleDto
+	var updateRoleDto roledtos.UpdateRoleDto
 
 	if err := c.ShouldBindJSON(&updateRoleDto); err != nil {
 		c.Error(request.BindError(err))
@@ -129,7 +129,7 @@ func (handler *Handler) UpdateRolePermissions(c *gin.Context) {
 		return
 	}
 
-	var updateRolePermissionsDto role_dto.UpdateRolePermissionsDto
+	var updateRolePermissionsDto roledtos.UpdateRolePermissionsDto
 
 	if err := c.ShouldBindJSON(&updateRolePermissionsDto); err != nil {
 		c.Error(request.BindError(err))

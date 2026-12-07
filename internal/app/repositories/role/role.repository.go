@@ -1,4 +1,4 @@
-package role_repository
+package rolerepository
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	role_dto "justcallmesu.com/golang-base/internal/app/dtos/role"
+	roledtos "justcallmesu.com/golang-base/internal/app/dtos/role"
 	"justcallmesu.com/golang-base/internal/app/models"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
@@ -27,7 +27,7 @@ func NewRepository(database *gorm.DB) *Repository {
 	}
 }
 
-func (repository *Repository) FindAll(queryParams *role_dto.RoleQueryDto, ctx context.Context) (*types.PaginatedResponse[models.Role], error) {
+func (repository *Repository) FindAll(queryParams *roledtos.RoleQueryDto, ctx context.Context) (*types.PaginatedResponse[models.Role], error) {
 
 	combinedIDs := slices.Concat(queryParams.IncludeIDs, queryParams.ExcludeIDs)
 	queryBuilder := repository.database.WithContext(ctx).Model(&models.Role{})

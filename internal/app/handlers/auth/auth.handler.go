@@ -1,4 +1,4 @@
-package auth_handler
+package authhandler
 
 import (
 	"context"
@@ -6,32 +6,32 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	cookies_service "justcallmesu.com/golang-base/internal/api/cookies"
+	cookiesservice "justcallmesu.com/golang-base/internal/api/cookies"
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
-	auth_dtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
-	cookie_dtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	authdtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
+	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
 	"justcallmesu.com/golang-base/internal/app/models"
-	auth_service "justcallmesu.com/golang-base/internal/app/services/auth"
+	authservice "justcallmesu.com/golang-base/internal/app/services/auth"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
 type authService interface {
-	Login(ctx context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error)
+	Login(ctx context.Context, credentials *authdtos.LoginUser) (*cookiedtos.TokenCookie, *models.User, *[]models.NavigationMenu, error)
 	GetMe(ctx context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error)
-	ChangePassword(ctx context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error
+	ChangePassword(ctx context.Context, changePasswordDto *authdtos.ChangePassword, jwtClaims *types.JWTClaims) error
 	Logout(ctx context.Context, userID types.UUID) error
 }
 
 type cookieService interface {
-	GenerateTokenCookies(c *gin.Context, tokens *cookie_dtos.TokenCookie)
+	GenerateTokenCookies(c *gin.Context, tokens *cookiedtos.TokenCookie)
 	ResetTokenCookies(c *gin.Context)
 }
 
-var _ authService = (*auth_service.Service)(nil)
-var _ cookieService = (*cookies_service.Service)(nil)
+var _ authService = (*authservice.Service)(nil)
+var _ cookieService = (*cookiesservice.Service)(nil)
 
 type AuthHandler struct {
 	service       authService
@@ -46,7 +46,7 @@ func NewAuthHandler(authService authService, cookieService cookieService) *AuthH
 }
 
 func (handler *AuthHandler) Login(c *gin.Context) {
-	var credentials = auth_dtos.LoginUser{}
+	var credentials = authdtos.LoginUser{}
 
 	if bindError := c.ShouldBindJSON(&credentials); bindError != nil {
 		c.Error(request.BindError(bindError))
@@ -64,7 +64,7 @@ func (handler *AuthHandler) Login(c *gin.Context) {
 	}
 	handler.cookieService.GenerateTokenCookies(c, tokens)
 
-	c.JSON(http.StatusCreated, response.NewResponse("Login Success", true, auth_dtos.SessionResponse{
+	c.JSON(http.StatusCreated, response.NewResponse("Login Success", true, authdtos.SessionResponse{
 		User:           userData,
 		NavigationMenu: navigationMenu,
 	}))
@@ -86,7 +86,7 @@ func (handler *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response.NewResponse("User fetched successfully", true, auth_dtos.SessionResponse{
+	c.JSON(http.StatusOK, response.NewResponse("User fetched successfully", true, authdtos.SessionResponse{
 		User:           userData,
 		NavigationMenu: navigationMenu,
 	}))
@@ -101,7 +101,7 @@ func (handler *AuthHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	var changePasswordDto auth_dtos.ChangePassword
+	var changePasswordDto authdtos.ChangePassword
 
 	bindingError := c.ShouldBindJSON(&changePasswordDto)
 
