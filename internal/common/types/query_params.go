@@ -12,7 +12,6 @@ type QueryParams struct {
 	SortBy     string   `form:"sortBy"`
 	IncludeIDs []string `form:"includeIds[]" binding:"omitempty,max=50,dive,uuid"` // Optional Field to include specific IDs in the query results
 	ExcludeIDs []string `form:"excludeIds[]" binding:"omitempty,max=50,dive,uuid"` // Optional Field to exclude specific IDs from the query results
-	Limit      int      `form:"limit" binding:"min=1"`
 }
 
 type PaginationQueryParams struct {
@@ -29,7 +28,6 @@ func NewPaginationQueryParams() PaginationQueryParams {
 			SortBy:     "createdAt",
 			IncludeIDs: []string{},
 			ExcludeIDs: []string{},
-			Limit:      10,
 		},
 		Page:     1,
 		PageSize: 10,
