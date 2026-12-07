@@ -1,6 +1,7 @@
 package auth_handler
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -9,17 +10,35 @@ import (
 	"justcallmesu.com/golang-base/internal/api/request"
 	"justcallmesu.com/golang-base/internal/api/response"
 	auth_dtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
+	cookie_dtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	"justcallmesu.com/golang-base/internal/app/models"
 	auth_service "justcallmesu.com/golang-base/internal/app/services/auth"
 	"justcallmesu.com/golang-base/internal/common/apperror"
+	"justcallmesu.com/golang-base/internal/common/types"
 	"justcallmesu.com/golang-base/internal/common/utils"
 )
 
-type AuthHandler struct {
-	service       *auth_service.Service
-	cookieService *cookies_service.Service
+type authService interface {
+	Login(context context.Context, credentials *auth_dtos.LoginUser) (*cookie_dtos.TokenCookie, *models.User, *[]models.NavigationMenu, error)
+	GetMe(context context.Context, jwtClaims *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error)
+	ChangePassword(context context.Context, changePasswordDto *auth_dtos.ChangePassword, jwtClaims *types.JWTClaims) error
+	Logout(context context.Context, userID types.UUID) error
 }
 
-func NewAuthHandler(authService *auth_service.Service, cookieService *cookies_service.Service) *AuthHandler {
+type cookieService interface {
+	GenerateTokenCookies(context *gin.Context, tokens *cookie_dtos.TokenCookie)
+	ResetTokenCookies(context *gin.Context)
+}
+
+var _ authService = (*auth_service.Service)(nil)
+var _ cookieService = (*cookies_service.Service)(nil)
+
+type AuthHandler struct {
+	service       authService
+	cookieService cookieService
+}
+
+func NewAuthHandler(authService authService, cookieService cookieService) *AuthHandler {
 	return &AuthHandler{
 		service:       authService,
 		cookieService: cookieService,
@@ -84,10 +103,10 @@ func (handler *AuthHandler) ChangePassword(context *gin.Context) {
 
 	var changePasswordDto auth_dtos.ChangePassword
 
-	bindingError := context.BindJSON(&changePasswordDto)
+	bindingError := context.ShouldBindJSON(&changePasswordDto)
 
 	if bindingError != nil {
-		context.Error(bindingError)
+		context.Error(request.BindError(bindingError))
 		return
 	}
 
