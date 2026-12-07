@@ -1,0 +1,180 @@
+package authservice
+
+import (
+	"context"
+	"errors"
+
+	"golang.org/x/crypto/bcrypt"
+	dtos "justcallmesu.com/golang-base/internal/app/dtos/auth"
+	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
+	"justcallmesu.com/golang-base/internal/app/models"
+	userrepository "justcallmesu.com/golang-base/internal/app/repositories/user"
+	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation_menu"
+	tokenservice "justcallmesu.com/golang-base/internal/app/services/token"
+	"justcallmesu.com/golang-base/internal/common/apperror"
+	"justcallmesu.com/golang-base/internal/common/types"
+)
+
+type Service struct {
+	userRepository        *userrepository.Repository
+	jwtService            *tokenservice.Service
+	navigationMenuService *navigationmenuservice.Service
+}
+
+func NewService(repository *userrepository.Repository, jwtService *tokenservice.Service, navigationMenuService *navigationmenuservice.Service) *Service {
+	return &Service{
+		userRepository:        repository,
+		jwtService:            jwtService,
+		navigationMenuService: navigationMenuService,
+	}
+}
+
+func (service *Service) Login(ctx context.Context, credentials *dtos.LoginUser) (*cookiedtos.TokenCookie, *models.User, *[]models.NavigationMenu, error) {
+	foundUser, loginError := service.userRepository.FindUserByUsername(ctx, credentials.Username)
+
+	if loginError != nil {
+		if apperror.IsKind(loginError, apperror.KindNotFound) {
+			models.CompareDummyPassword(credentials.Password)
+			return nil, nil, nil, apperror.Unauthorized("user or password is incorrect")
+		}
+		return nil, nil, nil, loginError
+	}
+
+	loginError = foundUser.ComparePassword(credentials.Password)
+
+	if loginError != nil {
+		if errors.Is(loginError, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, nil, nil, apperror.Unauthorized("user or password is incorrect")
+		}
+		return nil, nil, nil, loginError
+	}
+
+	// Generate JWT token
+
+	accessToken, loginError := service.jwtService.GenerateToken(foundUser.ID, foundUser.Username, types.AccessTokenType, foundUser.TokenVersion)
+	if loginError != nil {
+		return nil, nil, nil, loginError
+	}
+	refreshToken, loginError := service.jwtService.GenerateToken(foundUser.ID, foundUser.Username, types.RefreshTokenType, foundUser.TokenVersion)
+
+	if loginError != nil {
+		return nil, nil, nil, loginError
+	}
+
+	navigationMenu := service.navigationMenuService.GetNavigationMenuBasedOnUserPermission(foundUser)
+
+	return &cookiedtos.TokenCookie{
+		RefreshToken: refreshToken,
+		AccessToken:  accessToken,
+	}, foundUser, navigationMenu, nil
+}
+
+func (service *Service) ChangePassword(ctx context.Context, passwords *dtos.ChangePassword, userData *types.JWTClaims) error {
+
+	foundUser, findUserError := service.userRepository.FindUserByID(ctx, userData.UserID)
+
+	if findUserError != nil {
+		return findUserError
+	}
+
+	compareError := foundUser.ComparePassword(passwords.OldPassword)
+
+	if compareError != nil {
+		if errors.Is(compareError, bcrypt.ErrMismatchedHashAndPassword) {
+			return apperror.BadRequest("old password is incorrect")
+		}
+		return compareError
+	}
+
+	setError := foundUser.SetPassword(passwords.NewPassword)
+
+	if setError != nil {
+		return setError
+	}
+
+	updateError := service.userRepository.UpdateUserPassword(ctx, foundUser)
+
+	if updateError != nil {
+		return updateError
+	}
+
+	incrementTokenError := service.userRepository.IncrementTokenVersion(ctx, foundUser.ID)
+
+	if incrementTokenError != nil {
+		return incrementTokenError
+	}
+
+	return nil
+}
+
+func (service *Service) GetMe(ctx context.Context, userData *types.JWTClaims) (*models.User, *[]models.NavigationMenu, error) {
+
+	user, findUserError := service.userRepository.FindUserByID(ctx, userData.UserID)
+
+	if findUserError != nil {
+		return nil, nil, findUserError
+	}
+
+	navigationMenu := service.navigationMenuService.GetNavigationMenuBasedOnUserPermission(user)
+
+	return user, navigationMenu, nil
+}
+
+func (service *Service) RefreshTokens(ctx context.Context, refreshToken string) (*cookiedtos.TokenCookie, error) {
+	var claims *types.JWTClaims
+	var claimsError, err error
+	var foundUser *models.User
+
+	claims, claimsError = service.jwtService.ParseToken(refreshToken, types.RefreshTokenType)
+
+	if claimsError != nil {
+		return nil, apperror.Unauthorized("invalid refresh token")
+	}
+
+	if foundUser, err = service.userRepository.FindUserByID(ctx, claims.UserID); err != nil {
+		if apperror.IsKind(err, apperror.KindNotFound) {
+			return nil, apperror.Unauthorized("user no longer exists")
+		}
+
+		return nil, err
+	}
+
+	if claims.TokenVersion != foundUser.TokenVersion {
+		return nil, apperror.Unauthorized("session revoked")
+	}
+
+	accessToken, accessTokenGenerateError := service.jwtService.GenerateToken(claims.UserID, claims.Username, types.AccessTokenType, foundUser.TokenVersion)
+	if accessTokenGenerateError != nil {
+		return nil, apperror.Internal(accessTokenGenerateError)
+	}
+
+	refreshToken, refreshTokenGenerateError := service.jwtService.GenerateToken(claims.UserID, claims.Username, types.RefreshTokenType, foundUser.TokenVersion)
+
+	if refreshTokenGenerateError != nil {
+		return nil, apperror.Internal(refreshTokenGenerateError)
+	}
+
+	return &cookiedtos.TokenCookie{
+		RefreshToken: refreshToken,
+		AccessToken:  accessToken,
+	}, nil
+
+}
+
+func (s *Service) HasPermission(ctx context.Context, userID types.UUID, code models.PermissionCodeEnum) (bool, error) {
+	foundUser, err := s.userRepository.FindUserByID(ctx, userID)
+
+	if err != nil {
+		var appError *apperror.Error
+		if errors.As(err, &appError) && appError.Kind == apperror.KindNotFound {
+			return false, apperror.Unauthorized("User no longer exists")
+		}
+		return false, err
+	}
+
+	return foundUser.Role.HasPermission(code), nil
+}
+
+func (s *Service) Logout(ctx context.Context, userID types.UUID) error {
+	return s.userRepository.IncrementTokenVersion(ctx, userID)
+}

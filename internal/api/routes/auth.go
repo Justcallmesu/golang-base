@@ -1,21 +1,26 @@
 package routes
 
 import (
-	"database/sql"
+	"time"
 
 	"github.com/gin-gonic/gin"
-	"justcallmesu.com/rest-api/internal/api/handler"
+	"justcallmesu.com/golang-base/internal/api/middleware"
+	"justcallmesu.com/golang-base/internal/app"
+	authhandler "justcallmesu.com/golang-base/internal/app/handlers/auth"
 )
 
-func AuthRoutes(engine *gin.Engine, database *sql.DB) {
+func AuthRoutes(router *gin.RouterGroup, services *app.Services, middlewares *app.Middlewares) {
 
-	authRouter := engine.Group("/auth")
+	authRouter := router.Group("/auth")
 
 	//Handler
-	authHandler := handler.NewAuthHandler(database)
+	authHandler := authhandler.NewAuthHandler(services.AuthService, services.CookieService)
 
 	// Routes
-	authRouter.POST("/sign-up", authHandler.SignUp)
-	authRouter.POST("/login", authHandler.Login)
-	authRouter.GET("/logout", authHandler.Logout)
+	authRouter.POST("/login", middleware.RateLimit(10, time.Minute), authHandler.Login)
+
+	authRouter.Use(middlewares.AuthMiddleware.EnsureSessionIsValid())
+	authRouter.GET("/me", authHandler.Me)
+	authRouter.PATCH("/change-password", authHandler.ChangePassword)
+	authRouter.POST("/logout", authHandler.Logout)
 }
