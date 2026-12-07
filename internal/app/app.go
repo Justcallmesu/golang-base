@@ -8,7 +8,7 @@ import (
 	rolerepository "justcallmesu.com/golang-base/internal/app/repositories/role"
 	userrepository "justcallmesu.com/golang-base/internal/app/repositories/user"
 	authservice "justcallmesu.com/golang-base/internal/app/services/auth"
-	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation-menu"
+	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation_menu"
 	permissionservice "justcallmesu.com/golang-base/internal/app/services/permission"
 	roleservice "justcallmesu.com/golang-base/internal/app/services/role"
 	tokens "justcallmesu.com/golang-base/internal/app/services/token"

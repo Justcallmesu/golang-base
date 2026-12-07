@@ -9,7 +9,7 @@ import (
 	cookiedtos "justcallmesu.com/golang-base/internal/app/dtos/cookie"
 	"justcallmesu.com/golang-base/internal/app/models"
 	userrepository "justcallmesu.com/golang-base/internal/app/repositories/user"
-	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation-menu"
+	navigationmenuservice "justcallmesu.com/golang-base/internal/app/services/navigation_menu"
 	tokenservice "justcallmesu.com/golang-base/internal/app/services/token"
 	"justcallmesu.com/golang-base/internal/common/apperror"
 	"justcallmesu.com/golang-base/internal/common/types"
